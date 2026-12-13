@@ -79,9 +79,9 @@
       var PLACE = 'uniform vec4 rot,vw;uniform vec2 sz;vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
-        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;' +
-        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=0.52+0.45*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);' +
-        'float g=mix(0.9,0.6,smoothstep(-0.1,0.2,vS));vec3 base=vec3(g*0.975,g*0.98,g)*lit;vec3 col;float a;' +
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs;uniform vec4 lt;uniform vec2 ed;' +
+        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
+        'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
         'if(md<0.5){col=vV<0.64?mix(vec3(0.73,0.06,0.12),vec3(0.97,0.44,0.11),clamp((vV-0.3)/0.34,0.0,1.0)):mix(vec3(0.97,0.44,0.11),vec3(1.0,0.89,0.38),clamp((vV-0.64)/0.36,0.0,1.0));a=smoothstep(0.27,0.43,vV)*0.96;}' +
         'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?mix(vec3(0.96,0.66,0.55),vec3(0.75,0.07,0.12),k):mix(vec3(0.6,0.76,0.95),vec3(0.1,0.3,0.76),k);a=smoothstep(0.07,0.16,m)*0.96;}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
@@ -93,6 +93,10 @@
       var at = function (loc, bf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
       var vals = new Float32Array(nv), bP = abuf(P), bN = abuf(Nn), bS = abuf(S), bV = abuf(vals, gl.DYNAMIC_DRAW), iT = ibuf(I);
       var lN = gl.getAttribLocation(pr.p, 'n'), lS = gl.getAttribLocation(pr.p, 's'), lV = gl.getAttribLocation(pr.p, 'v'), uM = gl.getUniformLocation(pr.p, 'md'), uC = gl.getUniformLocation(pl.p, 'col');
+      // colours of the surface (gyri, sulci, light) and of the atlas lines; set with the mesh
+      var ST = me.style || { g: [0.88, 0.885, 0.9], s: [0.59, 0.59, 0.6], edge: [-0.1, 0.2], amb: 0.52, dif: 0.45, rim: 0, line: [0.1, 0.11, 0.18, 0.5] };
+      gl.useProgram(pr.p); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cg'), ST.g); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cs'), ST.s);
+      gl.uniform4f(gl.getUniformLocation(pr.p, 'lt'), ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(gl.getUniformLocation(pr.p, 'ed'), ST.edge);
       var BI = null, bA, bO, bD, iB, lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd');
       if (me.bpos) (function () {
         var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535) return;
@@ -122,7 +126,7 @@
           gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
           if (!BI) return;
           gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, bA, 3); at(lO, bO, 3); at(lD, bD, 1);
-          gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4f(uC, 0.1, 0.11, 0.18, 0.5); gl.uniform1f(uW, 0.5);
+          gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4fv(uC, ST.line); gl.uniform1f(uW, 0.5);
           gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, gl.UNSIGNED_SHORT, 0);
           gl.disableVertexAttribArray(lO); gl.disableVertexAttribArray(lD);
         }
@@ -168,10 +172,10 @@
 
     function draw(now) {
       var m = order[cur], d = M[m], v = view[d.kind];
-      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? 0.42 : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
+      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? (data.mesh.swing || 0.42) : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
       var ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
       var foot = W < 500 ? 96 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
-      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 : 0.5) : 0.37);
+      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 * (data.mesh.zoomN || 1) : 0.5 * (data.mesh.zoom || 1)) : 0.37);
       var px, py, pd, pf;
       function proj(x, y, z) { var x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb; pf = 1 / (1 + 0.2 * y2); px = cx + SC * x1 * pf; py = cy - SC * z2 * pf; pd = y2; }
 
@@ -245,6 +249,7 @@
       draw(now); requestAnimationFrame(tick);
     }
     size(); go(0);
+    if (data.start && order.indexOf(data.start) >= 0) { auto = false; go(order.indexOf(data.start)); }   // optional: the modality shown first, without the automatic change
     window.addEventListener('resize', function () { size(); if (STILL) draw(0); });
     if (STILL) { draw(0); return; }
     new IntersectionObserver(function (es) { var was = onScreen; onScreen = es[0].isIntersecting; if (onScreen && !was) requestAnimationFrame(tick); }, { threshold: 0.05 }).observe(root);
