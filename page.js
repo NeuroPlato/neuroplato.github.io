@@ -32,17 +32,17 @@
     return out;
   }
   // signed values (fMRI: above or below the voxel's mean). fm = colours that come with the mesh: neg = [colour near zero, colour at the end, opacity],
-  // pos = the same, or absent for the hot colours. Without fm: pale blue below the mean.
-  var FM0 = { neg: [0.8, 0.87, 0.97, 0.59, 0.72, 0.93, 0.85] }, GREY = [176, 176, 178], c255 = function (a, o) { return [a[o] * 255, a[o + 1] * 255, a[o + 2] * 255]; };
+  // pos = the same, or absent for the hot colours. Without fm: only responses above the mean are coloured.
+  var FM0 = { neg: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0] }, GREY = [176, 176, 178], c255 = function (a, o) { return [a[o] * 255, a[o + 1] * 255, a[o + 2] * 255]; };
   function lutSigned(fm) {
     var s = fm.neg[6] > 0 ? [[0, c255(fm.neg, 3)], [0.4, c255(fm.neg, 0)], [0.46, GREY]] : [[0, GREY]];
-    s.push([0.54, GREY]); if (fm.pos) s.push([0.6, c255(fm.pos, 0)], [1, c255(fm.pos, 3)]); else s.push([0.58, [112, 4, 10]], [0.7, [222, 24, 14]], [0.85, [255, 142, 16]], [1, [255, 240, 96]]);
+    s.push([0.499, GREY]); if (fm.pos) s.push([0.6, c255(fm.pos, 0)], [1, c255(fm.pos, 3)]); else s.push([0.5, [0, 0, 0]], [0.6825, [255, 0, 0]], [0.873, [255, 255, 0]], [1, [255, 255, 255]]);
     return ramp(s);
   }
   var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.6, c], [1, mix(c, [0, 0, 0], 0.5)]]); };
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
-  var LUT_HOT = ramp([[0, [176, 176, 178]], [0.24, [176, 176, 178]], [0.32, [112, 4, 10]], [0.52, [222, 24, 14]], [0.76, [255, 142, 16]], [1, [255, 240, 96]]]);  // grey cortex, then dark red, red, orange, yellow
+  var LUT_HOT = ramp([[0, [0, 0, 0]], [0.365, [255, 0, 0]], [0.746, [255, 255, 0]], [1, [255, 255, 255]]]);   // black, red, yellow, white (the 'hot' scale of flat maps in the literature)
   function b64(s, T) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); }
   function i8(s) { var b = atob(s), a = new Int8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 
@@ -68,7 +68,10 @@
     if (data.mesh) (function () {
       var me = data.mesh, glc = document.createElement('canvas'); glc.className = 'st-gl'; root.insertBefore(glc, cv);
       var gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
-      var P = new Float32Array(b64(me.pos, Int16Array)), nv = me.n, I = b64(me.tri, Uint16Array), S = new Float32Array(new Int8Array(b64(me.sulc, Uint8Array).buffer)), i, k;
+      var P = new Float32Array(b64(me.pos, Int16Array)), nv = me.nf || me.n, I = b64(me.tri, Uint16Array), S = new Float32Array(new Int8Array(b64(me.sulc, Uint8Array).buffer)), i, k;
+      var U32 = gl.getExtension('OES_element_index_uint'), ITYPE = U32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+      if (U32) { I = new Uint32Array(I); if (me.triN) for (i = 3 * me.triN[0]; i < I.length; i++) I[i] += nv / 2; }   // a finer mesh numbers its triangles within each hemisphere
+      else if (nv > 65535) throw new Error('mesh too large for this browser');
       for (i = 0; i < P.length; i++) P[i] /= 32000; for (i = 0; i < nv; i++) S[i] /= 127;
       var Nn = new Float32Array(3 * nv);                                     // vertex normals: sum of the normals of the triangles around a vertex
       for (k = 0; k < I.length; k += 3) {
@@ -87,12 +90,12 @@
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
         'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
-        'vec3 hot(float k){return k<0.3?mix(vec3(0.44,0.015,0.04),vec3(0.87,0.095,0.055),k/0.3):k<0.65?mix(vec3(0.87,0.095,0.055),vec3(1.0,0.555,0.06),(k-0.3)/0.35):mix(vec3(1.0,0.555,0.06),vec3(1.0,0.94,0.38),(k-0.65)/0.35);}' +
+        'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
         'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
-        'if(md<0.5){col=hot(clamp((vV-0.28)/0.72,0.0,1.0));a=smoothstep(0.26,0.36,vV)*0.97;}' +
-        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?(fa.y>0.5?mix(p0,p1,k):hot(k)):mix(n0,n1,k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.97:fa.x);}' +
-        'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
+        'if(md<0.5){col=hot(clamp(vV,0.0,1.0));a=smoothstep(0.26,0.36,vV);}' +
+        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?(fa.y>0.5?mix(p0,p1,k):hot(clamp(m,0.0,1.0))):mix(n0,n1,k);a=smoothstep(0.07,0.16,m)*(vV>0.0?1.0:fa.x);}' +
+        'gl_FragColor=vec4(mix(base,col*(0.72+0.28*min(lit,1.0)),a),1.0);}');
       // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
       var pl = prog('attribute vec3 p,o;attribute float sd;uniform float wd;' + PLACE + 'void main(){vec4 a=place(turn(p),0.007),b=place(turn(o),0.007);vec2 d=(b.xy-a.xy)*sz;float l=length(d);' +
         'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*wd*2.0/sz;gl_Position=a;}', 'precision mediump float;uniform vec4 col;void main(){gl_FragColor=col;}');
@@ -109,8 +112,8 @@
       U3('n0', FM.neg, 0); U3('n1', FM.neg, 3); U3('p0', FM.pos || FM.neg, 0); U3('p1', FM.pos || FM.neg, 3); gl.uniform2f(gl.getUniformLocation(pr.p, 'fa'), FM.neg[6], FM.pos ? 1 : 0);
       var BI = null, bA, bO, bD, iB, lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd');
       if (me.bpos) (function () {
-        var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535) return;
-        var A = new Float32Array(12 * ns), O = new Float32Array(12 * ns), D = new Float32Array(4 * ns), X = new Uint16Array(6 * ns);
+        var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535 && !U32) return;
+        var A = new Float32Array(12 * ns), O = new Float32Array(12 * ns), D = new Float32Array(4 * ns), X = new (U32 ? Uint32Array : Uint16Array)(6 * ns);
         for (var s = 0; s < ns; s++) {
           var e0 = 3 * SG[2 * s], e1 = 3 * SG[2 * s + 1];
           for (var c = 0; c < 4; c++) { var from = c < 2 ? e0 : e1, to = c < 2 ? e1 : e0; for (var j = 0; j < 3; j++) { A[12 * s + 3 * c + j] = BP[from + j] / 32000; O[12 * s + 3 * c + j] = BP[to + j] / 32000; } }
@@ -120,24 +123,31 @@
         bA = abuf(A); bO = abuf(O); bD = abuf(D); iB = ibuf(X); BI = X;
       })();
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = nv / 2, rest = n5 - n4;
+      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = me.n / 2, rest = n5 - n4, n6 = nv / 2, parf = me.parf ? b64(me.parf, Uint16Array) : null, v5 = parf ? new Float32Array(me.n) : vals;
       GL = {
         canvas: glc, pos: P,
         size: function () { glc.width = cv.width; glc.height = cv.height; gl.viewport(0, 0, glc.width, glc.height); },
         draw: function (d, v, ca, sa, cb, sb, cx, cy, SC) {
-          if (d.full) vals.set(v);
-          else for (var h = 0; h < 2; h++) {                                 // ico-4 values to all vertices: the others are midpoints of two of them
-            var o = h * n5, o4 = h * n4, q = 2 * h * rest; for (var i = 0; i < n4; i++) vals[o + i] = v[o4 + i];
-            for (i = 0; i < rest; i++) vals[o + n4 + i] = 0.5 * (v[par[q + 2 * i]] + v[par[q + 2 * i + 1]]);
+          var h, i, o, q, own = d.full && v.length === nv;                  // values given at every vertex that is drawn
+          if (own) vals.set(v);
+          else if (d.full && v.length > me.n) for (h = 0; h < 2; h++) for (i = 0; i < n5; i++) v5[h * n5 + i] = v[h * (v.length / 2) + i];   // given on a finer mesh than this one: its first vertices are these
+          else if (d.full) v5.set(v);
+          else for (h = 0; h < 2; h++) {                                     // ico-4 values to all vertices: the others are midpoints of two of them
+            o = h * n5; var o4 = h * n4; q = 2 * h * rest; for (i = 0; i < n4; i++) v5[o + i] = v[o4 + i];
+            for (i = 0; i < rest; i++) v5[o + n4 + i] = 0.5 * (v[par[q + 2 * i]] + v[par[q + 2 * i + 1]]);
+          }
+          if (parf && !own) for (h = 0; h < 2; h++) {                        // and once more to the finer mesh that is drawn
+            o = h * n6; var o5 = h * n5, more = n6 - n5; q = 2 * h * more; for (i = 0; i < n5; i++) vals[o + i] = v5[o5 + i];
+            for (i = 0; i < more; i++) vals[o + n5 + i] = 0.5 * (v5[o5 + parf[q + 2 * i]] + v5[o5 + parf[q + 2 * i + 1]]);
           }
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           gl.useProgram(pr.p); at(0, bP, 3); at(lN, bN, 3); at(lS, bS, 1); at(lV, bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
           gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.signed ? 1 : 0);
-          gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+          gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, ITYPE, 0);
           if (!BI) return;
           gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, bA, 3); at(lO, bO, 3); at(lD, bD, 1);
           gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4fv(uC, ST.line); gl.uniform1f(uW, ST.lw || 0.5);
-          gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, gl.UNSIGNED_SHORT, 0);
+          gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, ITYPE, 0);
           gl.disableVertexAttribArray(lO); gl.disableVertexAttribArray(lD);
         }
       };
@@ -156,7 +166,8 @@
       nLab.textContent = d.name; nLab.style.color = COL[m]; sLab.textContent = d.sub || d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
       if (d.image) { stim.src = 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
-      bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(q * (NB - 1) / 8)]; }).join(',') + ')';
+      var b0 = d.signed && !((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0) ? (NB + 1) >> 1 : 0;   // above the mean only: the upper half of the colours
+      bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(b0 + q * (NB - 1 - b0) / 8)]; }).join(',') + ')';
       barL[0].textContent = d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.signed ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
@@ -209,7 +220,7 @@
           proj(L.p[0], L.p[1], L.p[2]); cand.push({ t: L.t, x: px, y: py, d: pd, a: clamp((face - 0.3) / 0.15, 0, 1), hid: false });
         }
         // a name is left out when another part of the surface lies in front of it 
-        for (i = 0; i < nP && cand.length; i += 3) {
+        for (i = 0; i < nP && cand.length && !FLAT; i += 3) {
           proj(MP[i], MP[i + 1], MP[i + 2]);
           for (b = 0; b < cand.length; b++) { var C = cand[b]; if (pd < C.d - 0.09 && Math.abs(px - C.x) < 6 && Math.abs(py - C.y) < 6) C.hid = true; }
         }
@@ -405,7 +416,7 @@
   var stage = $('#stage');
   if (stage) Promise.all([get('assets/demo/stage.js', 'stage'), get('assets/demo/cortex.js', 'cortex').catch(function () { return null; })]).then(function (r) {
     var d = r[0], c = r[1], ok = false;
-    try { ok = !!document.createElement('canvas').getContext('webgl'); } catch (e) { ok = false; }
+    try { var g0 = document.createElement('canvas').getContext('webgl'); ok = !!g0 && (!(c && c.mesh.nf > 65535) || !!g0.getExtension('OES_element_index_uint')); } catch (e) { ok = false; }
     if (c && ok) { d.mesh = c.mesh; c.order.forEach(function (m) { d.mods[m] = c.mods[m]; }); d.order = c.order.concat(d.order.filter(function (m) { return c.order.indexOf(m) < 0; })); }   // human recordings on the cortex come first; without WebGL, EEG and MEG are left out and fMRI is drawn as voxels
     Stage(stage, d); stage.classList.add('ready');
   }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
