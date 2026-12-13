@@ -367,23 +367,17 @@
 
   // mouse: image reconstruction examples
   function Mouse(root, data) {
-    var items = data.du, idx = 0, auto = !STILL, onScreen = false, strip = $('.mz-strip', root);
-    var im = { seen: $('.mz-seen img', root), recon: $('.mz-recon img', root), ridge: $('.mz-ridge img', root) };
-    var src = function (it, k) { return 'assets/demo/mouse/du_' + it.id + '_' + k + '.jpg'; };
+    // every test image is one row: seen image, NeuroPlato, ridge regression (the names stand above the columns; on a narrow screen on each picture)
+    var items = data.du, rows = $('.mg-rows', root), box = $('.mg', root), more = $('.mg-more', root), sz = data.size || [528, 132];
+    var cols = [['seen', 'Seen image', ''], ['recon', 'NeuroPlato', 'np'], ['ridge', 'Ridge regression', '']];
+    var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', ridge: 'Natural texture {n} reconstructed by ridge regression' };
     items.forEach(function (it, q) {
-      var b = el('button', '', '<img loading="lazy" width="528" height="132" src="' + src(it, 'seen') + '" alt="Test image ' + (q + 1) + '">'); b.type = 'button';
-      b.addEventListener('click', function () { auto = false; show(q); }); strip.appendChild(b);
+      rows.appendChild(el('div', 'mg-row', cols.map(function (c) {
+        return '<figure class="' + c[2] + '"><img loading="lazy" width="' + sz[0] + '" height="' + sz[1] + '" src="assets/demo/mouse/du_' + it.id + '_' + c[0] + '.jpg" alt="' + alt[c[0]].replace('{n}', q + 1) + '"><figcaption>' + c[1] + '</figcaption></figure>';
+      }).join('')));
     });
-    function show(q) {
-      idx = q; var it = items[q]; root.classList.remove('go'); void root.offsetWidth;
-      im.seen.src = src(it, 'seen'); im.seen.alt = 'Seen image: natural texture ' + (q + 1) + ' (Du et al. 2025)';
-      im.recon.src = src(it, 'recon'); im.recon.alt = 'The same image reconstructed by NeuroPlato from calcium imaging';
-      im.ridge.src = src(it, 'ridge'); im.ridge.alt = 'The same image reconstructed by ridge regression';
-      $$('button', strip).forEach(function (b, k) { b.classList.toggle('on', k === q); }); root.classList.add('go');
-    }
-    show(0);
-    setInterval(function () { if (auto && onScreen && !document.hidden) show((idx + 1) % items.length); }, 3400);
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; }, { threshold: 0.3 }).observe(root); else onScreen = true;
+    function label() { more.textContent = box.classList.contains('all') ? 'Show fewer' : 'Show all ' + items.length + ' test images'; more.setAttribute('aria-expanded', box.classList.contains('all')); }
+    more.hidden = false; label(); more.addEventListener('click', function () { box.classList.toggle('all'); label(); });
   }
 
   /* ============================================================ 3. the rest of the page */
