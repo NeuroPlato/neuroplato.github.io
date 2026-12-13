@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+
+# internal: notes, and the sheet and files of the logo proposals that were not adopted
+INTERNAL_NOTES.md
+logo_options.html
+assets/logo/neuroplato-option-*.svg
+assets/logo/neuroplato-wordmark-g2.svg
