@@ -11,8 +11,8 @@
   var ease = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   document.documentElement.classList.add('js');
 
-  // Colours of the neural modalities on the dark page (lighter than in the figures, same hues).
-  var COL = { eeg: '#4b96f3', meg: '#ff7f4d', mua: '#2fd197', lfp: '#b083ea', spk: '#e6bd2e', fmri: '#d9d6cc' };
+  // Colours of the neural modalities (same as the figures).
+  var COL = { eeg: '#2a78d6', meg: '#eb6834', mua: '#1baf7a', lfp: '#9460c9', spk: '#c9a012', fmri: '#3a3a38' };
   var WHO = {
     eeg: 'human · scalp potentials', meg: 'human · magnetic fields', mua: 'macaque · V1, V4 and IT', lfp: 'macaque · V1, V4 and IT',
     spk: 'mouse · six Neuropixels probes', fmri: 'human · one response map per image'
@@ -20,7 +20,7 @@
   var hex = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
   var mix = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
   var rgb = function (c) { return 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; };
-  var NB = 41, ZERO = [40, 45, 62];
+  var NB = 41, ZERO = [226, 229, 237];
   function ramp(stops) {           // stops: [[position 0..1, [r, g, b]], ...]  ->  NB colours
     var out = [];
     for (var i = 0; i < NB; i++) {
@@ -30,8 +30,8 @@
     }
     return out;
   }
-  var LUT_SIGNED = ramp([[0, [150, 215, 255]], [0.25, [45, 125, 240]], [0.5, ZERO], [0.75, [240, 92, 52]], [1, [255, 228, 160]]]);
-  var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.55, c], [1, mix(c, [255, 255, 255], 0.8)]]); };
+  var LUT_SIGNED = ramp([[0, [10, 48, 120]], [0.25, [64, 142, 222]], [0.5, ZERO], [0.75, [236, 106, 70]], [1, [150, 14, 30]]]);          // blue, light grey, red
+  var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.6, c], [1, mix(c, [0, 0, 0], 0.5)]]); };
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
   function i8(s) { var b = atob(s), a = new Int8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -135,15 +135,15 @@
           var u = (val[Wi[4 * i]] * Ww[4 * i] + val[Wi[4 * i + 1]] * Ww[4 * i + 1] + val[Wi[4 * i + 2]] * Ww[4 * i + 2] + val[Wi[4 * i + 3]] * Ww[4 * i + 3]) * Cv[i];
           bk[bucketS(u)].push(px, py, r0 * pf * (1 + 0.25 * Math.min(1, Math.abs(u))));
         }
-        circles(dim2, 'rgba(120,132,170,0.13)'); circles(dim, 'rgba(96,104,134,0.55)');
+        circles(dim2, 'rgba(120,130,165,0.16)'); circles(dim, 'rgba(206,210,222,0.95)');
         for (b = 0; b < NB; b++) circles(bk[b], d.lut[b]);
         // the sensors themselves
         var S = d.S; dim.length = 0;
         for (i = 0; i < n; i++) { var x = S[3 * i], y = S[3 * i + 1], z = S[3 * i + 2]; if ((x * sa + y * ca) * cb - z * sb > -0.02) continue; proj(x * 1.02, y * 1.02, z * 1.02); dim.push(px, py, Math.max(1, SC * 0.006)); }
-        circles(dim, 'rgba(255,255,255,0.72)');
+        circles(dim, 'rgba(20,22,40,0.6)');
       } else if (d.kind === 'grid') {
         var XY = d.XY, hgt = d.signed ? 0.34 : 0.5, rr = SC * (n > 600 ? 0.0085 : 0.011);
-        ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = Math.max(1, rr * 0.9);
+        ctx.lineWidth = Math.max(1, rr * 0.9);
         var stems = []; for (b = 0; b < NB; b++) stems.push([]);
         for (i = 0; i < n; i++) {
           var gx = XY[2 * i] * 0.98, gy = XY[2 * i + 1] * 0.98, u2 = val[i];
@@ -152,18 +152,17 @@
           proj(gx, gy, u2 * hgt); b = d.signed ? bucketS(u2) : bucketU(u2);
           stems[b].push(bx, by, px, py); bk[b].push(px, py, rr * pf * (1.1 + 0.9 * Math.abs(u2)));
         }
-        squares(dim, 'rgba(110,120,155,0.34)');
+        squares(dim, 'rgba(120,128,160,0.3)');
         for (b = 0; b < NB; b++) {
           var st = stems[b]; if (!st.length) continue;
-          ctx.strokeStyle = d.lut[b]; ctx.globalAlpha = 0.55 * ease(fade); ctx.beginPath(); for (i = 0; i < st.length; i += 4) { ctx.moveTo(st[i], st[i + 1]); ctx.lineTo(st[i + 2], st[i + 3]); } ctx.stroke();
+          ctx.strokeStyle = d.lut[b]; ctx.globalAlpha = 0.6 * ease(fade); ctx.beginPath(); for (i = 0; i < st.length; i += 4) { ctx.moveTo(st[i], st[i + 1]); ctx.lineTo(st[i + 2], st[i + 3]); } ctx.stroke();
           ctx.globalAlpha = ease(fade); circles(bk[b], d.lut[b]);
         }
-        ctx.globalCompositeOperation = 'source-over';
-        if (d.labels) { ctx.font = '600 12px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(235,238,248,0.72)'; d.labels.forEach(function (L) { proj(L.xy[0] * 0.98, L.xy[1] * 0.98, 0); ctx.fillText(L.t, px, py - 4); }); }
+        if (d.labels) { ctx.font = '600 12px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(30,32,48,0.8)'; d.labels.forEach(function (L) { proj(L.xy[0] * 0.98, L.xy[1] * 0.98, 0); ctx.fillText(L.t, px, py - 4); }); }
       } else {
         var Sh = d.Sh, X = d.X, r1 = SC * 0.0075;
         for (i = 0; i < Sh.length; i += 3) { proj(Sh[i], Sh[i + 1], Sh[i + 2]); dim.push(px, py, (pd > 0 ? 0.8 : 1.1) * pf); }
-        squares(dim, 'rgba(160,172,215,0.3)');
+        squares(dim, 'rgba(105,115,155,0.3)');
         // voxels from far to near, so that near ones cover far ones
         var q = d.Q || (d.Q = new Float32Array(4 * n)), ord = d.O || (d.O = []), cnt = 0; ord.length = 0;
         for (i = 0; i < n; i++) { var u3 = val[i]; if (Math.abs(u3) < 0.12) continue; proj(X[3 * i], X[3 * i + 1], X[3 * i + 2]); q[4 * cnt] = px; q[4 * cnt + 1] = py; q[4 * cnt + 2] = pd; q[4 * cnt + 3] = r1 * pf * (0.75 + 1.1 * Math.abs(u3)) * 64 + bucketS(u3 * 1.15) / 64; ord.push(cnt++); }
@@ -241,6 +240,28 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; }, { threshold: 0.3 }).observe(root); else onScreen = true;
   }
 
+
+  // mouse: image reconstruction examples
+  function Mouse(root, data) {
+    var items = data.du, idx = 0, auto = !STILL, onScreen = false, strip = $('.mz-strip', root);
+    var im = { seen: $('.mz-seen img', root), recon: $('.mz-recon img', root), ridge: $('.mz-ridge img', root) };
+    var src = function (it, k) { return 'assets/demo/mouse/du_' + it.id + '_' + k + '.jpg'; };
+    items.forEach(function (it, q) {
+      var b = el('button', '', '<img loading="lazy" width="528" height="132" src="' + src(it, 'seen') + '" alt="Test image ' + (q + 1) + '">'); b.type = 'button';
+      b.addEventListener('click', function () { auto = false; show(q); }); strip.appendChild(b);
+    });
+    function show(q) {
+      idx = q; var it = items[q]; root.classList.remove('go'); void root.offsetWidth;
+      im.seen.src = src(it, 'seen'); im.seen.alt = 'Seen image: natural texture ' + (q + 1) + ' (Du et al. 2025)';
+      im.recon.src = src(it, 'recon'); im.recon.alt = 'The same image reconstructed by NeuroPlato from calcium imaging';
+      im.ridge.src = src(it, 'ridge'); im.ridge.alt = 'The same image reconstructed by ridge regression';
+      $$('button', strip).forEach(function (b, k) { b.classList.toggle('on', k === q); }); root.classList.add('go');
+    }
+    show(0);
+    setInterval(function () { if (auto && onScreen && !document.hidden) show((idx + 1) % items.length); }, 3400);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; }, { threshold: 0.3 }).observe(root); else onScreen = true;
+  }
+
   /* ============================================================ 3. the rest of the page */
   // result tabs
   $$('[data-tabs]').forEach(function (box) {
@@ -297,5 +318,6 @@
   var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
   var stage = $('#stage');
   if (stage) get('assets/demo/stage.json').then(function (d) { Stage(stage, d); stage.classList.add('ready'); }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
+  var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.json').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
   get('assets/demo/explorer.json').then(function (d) { var w = $('#wall'), x = $('#explorer'); if (w) Wall(w, d); if (x) { Explorer(x, d); x.classList.add('ready'); } }).catch(function (e) { console.error(e); });
 })();

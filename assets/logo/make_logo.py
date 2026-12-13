@@ -221,7 +221,7 @@ svg {{ display: block; }}
 def apply():
     idx = PAGE / "index.html"
     t = idx.read_text()
-    key = "Adark" if CHOICE == "A" else CHOICE          # the page is dark: the wordmark for dark backgrounds
+    key = CHOICE                                        # light page; use "Adark" here for a dark page
     inner, box, d = proposal(key, "_hero")
     hero = svg(inner, box, d, 'role="img" aria-label="NeuroPlato"')
     inner, box, d = proposal(key, "_nav")
