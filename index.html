@@ -9,7 +9,7 @@
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
-<link rel="stylesheet" href="style.css?v=ba0bc262">
+<link rel="stylesheet" href="style.css?v=fc47c58b">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -261,24 +261,24 @@
 
     <div class="mz mz-video reveal">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Each pair is one test clip of 8 s: at the left the video the mouse saw, at the right what NeuroPlato reconstructs from calcium imaging of its visual cortex (Sensorium 2023, six clips of one mouse).</p>
+      <p class="mz-sub">Each group of three is one test clip of 8 s: the video the mouse saw, and what NeuroPlato and ridge regression (a linear map to pixels) reconstruct from calcium imaging of its visual cortex (Sensorium 2023, six clips of one mouse).</p>
       <div class="mg-heads" aria-hidden="true">
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span></div>
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Ridge regression</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Ridge regression</span></div>
       </div>
       <div class="vid vid-wide">
-        <video muted loop playsinline preload="none" width="1590" height="672" poster="assets/video/mouse_pairs.jpg" aria-label="Six test clips, two in a row; of each clip the video that the mouse saw at the left and the reconstruction by NeuroPlato at the right, playing together.">
-          <source src="assets/video/mouse_pairs.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_trios.jpg" aria-label="Six test clips, two in a row; of each clip from left to right the video that the mouse saw, the reconstruction by NeuroPlato and the reconstruction by ridge regression, playing together.">
+          <source src="assets/video/mouse_trios.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="vid vid-narrow">
-        <video muted loop playsinline preload="none" width="774" height="1356" poster="assets/video/mouse_pairs_narrow.jpg" aria-label="Six test clips, one in a row; of each clip the video that the mouse saw at the left and the reconstruction by NeuroPlato at the right, playing together.">
-          <source src="assets/video/mouse_pairs_narrow.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_trios_narrow.jpg" aria-label="Six test clips, one in a row; of each clip from left to right the video that the mouse saw, the reconstruction by NeuroPlato and the reconstruction by ridge regression, playing together.">
+          <source src="assets/video/mouse_trios_narrow.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">Selected test clips of one mouse (the best by frame correlation). Seen videos: Sensorium 2023, at the 64 × 36 pixels used for the benchmark, enlarged. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
+      <p class="ex-note">Selected test clips of one mouse (the best by frame correlation of NeuroPlato). All three on one grey scale. Seen videos: Sensorium 2023, at the 64 × 36 pixels used for the benchmark, enlarged. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
     </div>
   </div>
 </section>
@@ -378,6 +378,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=ba0bc262"></script>
+<script src="page.js?v=fc47c58b"></script>
 </body>
 </html>
