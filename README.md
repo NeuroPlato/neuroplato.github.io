@@ -18,11 +18,12 @@ then open <http://localhost:8137/>. The page has to come from a web server: open
 | Path | Content |
 | --- | --- |
 | `index.html` | the page |
-| `style.css` | styles (dark page; the paper figures stay on white cards) |
+| `style.css` | styles (light page) |
 | `page.js` | the interactive parts: 3-D view of the first screen, wall of reconstructions, decoding explorer, result tabs, figure zoom. No library |
 | `assets/demo/` | data of the interactive parts: `stage.json` (positions and measured responses of the 3-D view), `explorer.json`, `pic/` (licence-free pictures of the concepts), `recon/` (reconstructions, model outputs) |
 | `assets/fig/` | figures shown on the page |
 | `assets/video/` | `encoding.mp4`, a short looping video (H.264, no sound) with a poster image |
+| `assets/demo/mouse/`, `assets/video/mouse_video.mp4` | mouse examples: image reconstruction (Du et al. 2025, stimuli CC BY 4.0) and reconstructed videos (Sensorium 2023; reconstructions only, the original frames are not shown) |
 | `assets/logo/` | wordmark (`neuroplato-wordmark.svg`, `-dark.svg`), icon (`neuroplato-mark.svg`) and the script that draws them |
 | `.nojekyll` | serve the files as they are on GitHub Pages |
 
@@ -33,5 +34,5 @@ then open <http://localhost:8137/>. The page has to come from a web server: open
 - Every photograph of a stimulus is a licence-free picture of the same concept (THINGSplus, CC0), never the stimulus itself.
 
 - Placeholders carry the classes `tbf`, `tbf-box` and `btn todo` in `index.html`; search for them to find what is still to be filled.
-- The wordmark is drawn by `assets/logo/make_logo.py` (no font file needed). `python3 assets/logo/make_logo.py apply` rewrites the SVG files and the two inline copies in `index.html` (the version for dark backgrounds).
+- The wordmark is drawn by `assets/logo/make_logo.py` (no font file needed). `python3 assets/logo/make_logo.py apply` rewrites the SVG files and the two inline copies in `index.html` (the version for light backgrounds; `-dark.svg` is kept for dark slides).
 - The page asks search engines not to index it (`<meta name="robots" ...>` in `index.html`); remove that line when the page goes public.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Draft: keep search engines out until the authors decide to publish. -->
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
@@ -18,12 +18,13 @@
 
 <header class="top">
   <div class="top-in">
-    <!-- Wordmark (version for dark backgrounds) drawn by assets/logo/make_logo.py; run it with "apply" to redraw both copies. -->
-    <a class="brand" href="#top"><!-- brand:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gAd_nav" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#5a9cf0"/><stop offset="0.45" stop-color="#b18ae6"/><stop offset="0.76" stop-color="#f06fa6"/><stop offset="1" stop-color="#ff8a55"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gAd_nav)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gAd_nav)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#b9b9b2" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#ffffff" stroke="none"/></g></svg><!-- brand:end --></a>
+    <!-- Wordmark drawn by assets/logo/make_logo.py; run it with "apply" to redraw both copies. -->
+    <a class="brand" href="#top"><!-- brand:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gA_nav" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#2a78d6"/><stop offset="0.45" stop-color="#9460c9"/><stop offset="0.76" stop-color="#dd4f8c"/><stop offset="1" stop-color="#eb6834"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gA_nav)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gA_nav)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#3a3a38" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#1c1c1a" stroke="none"/></g></svg><!-- brand:end --></a>
     <nav aria-label="Sections">
       <a href="#overview">Overview</a>
       <a href="#decode">Decoding</a>
       <a href="#encode">Encoding</a>
+      <a href="#mouse">Mouse</a>
       <a href="#results">Results</a>
       <a href="#method">How it works</a>
       <a href="#cite">Cite</a>
@@ -37,7 +38,7 @@
 <section class="hero">
   <div class="hero-in">
     <div class="hero-text">
-      <h1 class="wordmark"><!-- wordmark:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gAd_hero" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#5a9cf0"/><stop offset="0.45" stop-color="#b18ae6"/><stop offset="0.76" stop-color="#f06fa6"/><stop offset="1" stop-color="#ff8a55"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gAd_hero)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gAd_hero)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#b9b9b2" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#ffffff" stroke="none"/></g></svg><!-- wordmark:end --></h1>
+      <h1 class="wordmark"><!-- wordmark:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gA_hero" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#2a78d6"/><stop offset="0.45" stop-color="#9460c9"/><stop offset="0.76" stop-color="#dd4f8c"/><stop offset="1" stop-color="#eb6834"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gA_hero)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gA_hero)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#3a3a38" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#1c1c1a" stroke="none"/></g></svg><!-- wordmark:end --></h1>
       <p class="title">A foundation model of visual brain activity <span>across modalities and species</span></p>
 
       <p class="authors"><span class="tbf">To be filled: authors, with equal-contribution and corresponding marks</span></p>
@@ -189,6 +190,44 @@
   </div>
 </section>
 
+<!-- ================================================================ mouse -->
+<section id="mouse" style="--c: var(--mouse)">
+  <div class="wrap">
+    <p class="kicker">Mouse visual cortex</p>
+    <h2>Seen images and videos, decoded in the mouse</h2>
+    <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+    <p><span class="tbf">To be filled: key numbers</span></p>
+
+    <ul class="sets reveal">
+      <li><b>Sensorium 2022</b><span>Calcium imaging</span><span>5 mice · 39,255 neurons</span><i>images</i></li>
+      <li><b>Du et al. 2025</b><span>Calcium imaging</span><span>6 mice · 29,608 neurons</span><i>images</i></li>
+      <li><b>This study</b><span>Neuropixels</span><span>10 mice · 14,998 units</span><i>images</i></li>
+      <li><b>Allen Visual Coding</b><span>Neuropixels</span><span>32 mice · 10,651 units</span><i>images</i></li>
+      <li><b>Sensorium 2023</b><span>Calcium imaging</span><span>10 mice · 78,853 neurons</span><i>videos</i></li>
+    </ul>
+
+    <div class="mz reveal" id="mousebox">
+      <div class="mz-main">
+        <h3>Image reconstruction</h3>
+        <figure class="mz-row mz-seen"><img alt="" width="528" height="132"><figcaption>Seen image</figcaption></figure>
+        <figure class="mz-row mz-recon"><img alt="" width="528" height="132"><figcaption>NeuroPlato<small>from calcium imaging of visual cortex</small></figcaption></figure>
+        <figure class="mz-row mz-ridge"><img alt="" width="528" height="132"><figcaption>Ridge regression<small>a linear map from the recording to pixels</small></figcaption></figure>
+      </div>
+      <div class="mz-strip" aria-label="Test images"></div>
+      <p class="ex-note">Selected test images of one mouse (the best by pixel correlation). Seen images: natural textures of Du et al. 2025 (Janelia figshare, item 28797638; CC BY 4.0), in greyscale at reduced size.</p>
+    </div>
+
+    <figure class="screen reveal">
+      <div class="vid">
+        <video muted loop playsinline preload="none" width="1560" height="588" poster="assets/video/mouse_video.jpg" aria-label="Six videos reconstructed from calcium imaging of mouse visual cortex, playing side by side.">
+          <source src="assets/video/mouse_video.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption><b>Video reconstruction.</b> Videos reconstructed by NeuroPlato from calcium imaging of mouse visual cortex (Sensorium 2023): six test clips of one mouse, 8 s each. Only the reconstructions are shown; the videos that the mouse saw are not reproduced here.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- ================================================================ more results -->
 <section id="results">
   <div class="wrap" data-tabs>
@@ -200,7 +239,6 @@
       <button type="button" role="tab" data-tab="scaling" style="--c: var(--decoding)">Scaling</button>
       <button type="button" role="tab" data-tab="conversion" style="--c: var(--conversion)">Conversion</button>
       <button type="button" role="tab" data-tab="mechanism" style="--c: var(--lfp)">Mechanism</button>
-      <button type="button" role="tab" data-tab="mouse" style="--c: var(--mua)">Mouse</button>
     </div>
 
     <article class="panel" data-panel="benchmarks" id="benchmarks">
@@ -255,17 +293,6 @@
       <figure>
         <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png"><img loading="lazy" src="assets/fig/mechanism_dimensions.png" width="2125" height="377" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, NICE and ATM-S. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a></div>
         <figcaption>Object dimensions in the shared space (left) and in the recorded signals (right).</figcaption>
-      </figure>
-    </article>
-
-    <article class="panel" data-panel="mouse" id="mouse" style="--c: var(--mua)" hidden>
-      <div class="panel-text">
-        <h3>Decoding seen images and videos in the mouse</h3>
-        <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
-        <p><span class="tbf">To be filled: key numbers</span></p>
-      </div>
-      <figure>
-        <div class="tbf-box"><strong>Figure to be filled</strong><span>Mouse decoding: example reconstructions and scores</span></div>
       </figure>
     </article>
   </div>
