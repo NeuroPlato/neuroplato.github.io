@@ -31,11 +31,11 @@
     }
     return out;
   }
-  var LUT_SIGNED = ramp([[0, [142, 172, 220]], [0.25, [196, 212, 238]], [0.5, ZERO], [0.75, [236, 106, 70]], [1, [150, 14, 30]]]);          // pale blue (below the mean: not a suppression, so kept light), light grey, red
+  var LUT_SIGNED = ramp([[0, [150, 184, 236]], [0.3, [198, 216, 242]], [0.46, [176, 176, 178]], [0.54, [176, 176, 178]], [0.58, [112, 4, 10]], [0.7, [222, 24, 14]], [0.85, [255, 142, 16]], [1, [255, 240, 96]]]);          // pale blue (below the mean: not a suppression, so kept light), grey cortex, then the hot colours
   var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.6, c], [1, mix(c, [0, 0, 0], 0.5)]]); };
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
-  var LUT_HOT = ramp([[0, [214, 216, 222]], [0.24, [214, 216, 222]], [0.4, [186, 16, 30]], [0.64, [247, 112, 28]], [1, [255, 226, 96]]]);                 // grey cortex, then red, orange, yellow
+  var LUT_HOT = ramp([[0, [176, 176, 178]], [0.24, [176, 176, 178]], [0.32, [112, 4, 10]], [0.52, [222, 24, 14]], [0.76, [255, 142, 16]], [1, [255, 240, 96]]]);  // grey cortex, then dark red, red, orange, yellow
   function b64(s, T) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); }
   function i8(s) { var b = atob(s), a = new Int8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 
@@ -80,10 +80,11 @@
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
         'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs;uniform vec4 lt;uniform vec2 ed;' +
+        'vec3 hot(float k){return k<0.3?mix(vec3(0.44,0.015,0.04),vec3(0.87,0.095,0.055),k/0.3):k<0.65?mix(vec3(0.87,0.095,0.055),vec3(1.0,0.555,0.06),(k-0.3)/0.35):mix(vec3(1.0,0.555,0.06),vec3(1.0,0.94,0.38),(k-0.65)/0.35);}' +
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
         'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
-        'if(md<0.5){col=vV<0.64?mix(vec3(0.73,0.06,0.12),vec3(0.97,0.44,0.11),clamp((vV-0.3)/0.34,0.0,1.0)):mix(vec3(0.97,0.44,0.11),vec3(1.0,0.89,0.38),clamp((vV-0.64)/0.36,0.0,1.0));a=smoothstep(0.27,0.43,vV)*0.96;}' +
-        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?mix(vec3(0.96,0.66,0.55),vec3(0.75,0.07,0.12),k):mix(vec3(0.8,0.86,0.95),vec3(0.56,0.67,0.86),k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.96:0.85);}' +
+        'if(md<0.5){col=hot(clamp((vV-0.28)/0.72,0.0,1.0));a=smoothstep(0.26,0.36,vV)*0.97;}' +
+        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?hot(k):mix(vec3(0.8,0.87,0.97),vec3(0.59,0.72,0.93),k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.97:0.85);}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
       // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
       var pl = prog('attribute vec3 p,o;attribute float sd;uniform float wd;' + PLACE + 'void main(){vec4 a=place(turn(p),0.007),b=place(turn(o),0.007);vec2 d=(b.xy-a.xy)*sz;float l=length(d);' +
@@ -126,7 +127,7 @@
           gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
           if (!BI) return;
           gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, bA, 3); at(lO, bO, 3); at(lD, bD, 1);
-          gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4fv(uC, ST.line); gl.uniform1f(uW, 0.5);
+          gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4fv(uC, ST.line); gl.uniform1f(uW, ST.lw || 0.5);
           gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, gl.UNSIGNED_SHORT, 0);
           gl.disableVertexAttribArray(lO); gl.disableVertexAttribArray(lD);
         }
@@ -146,7 +147,7 @@
       nLab.textContent = d.name; nLab.style.color = COL[m]; sLab.textContent = d.sub || d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
       if (d.image) { stim.src = 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
-      bar.style.background = 'linear-gradient(90deg,' + d.lut[0] + ',' + d.lut[(NB - 1) >> 1] + ',' + d.lut[NB - 1] + ')';
+      bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(q * (NB - 1) / 8)]; }).join(',') + ')';
       barL[0].textContent = d.signed ? '−' : '0'; barL[1].textContent = d.signed ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
@@ -192,7 +193,8 @@
         GL.draw(d, val, ca, sa, cb, sb, cx, cy, SC);
         // names of atlas areas, where the surface faces the viewer
         var LB = data.mesh.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length, FLAT = data.mesh.layout === 'flat';
-        ctx.font = '700 ' + (W < 500 ? 10 : 11.5) + 'px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+        var LIGHT = (data.mesh.style || {}).label === 'light';   // white names with a dark edge, for a grey surface
+        ctx.font = (LIGHT ? 'italic 700 ' + (W < 500 ? 11 : 13) : '700 ' + (W < 500 ? 10 : 11.5)) + 'px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
         for (i = 0; i < LB.length; i++) {
           var L = LB[i], ny1 = L.n[0] * sa + L.n[1] * ca, face = -(ny1 * cb - L.n[2] * sb); if (FLAT) face = Math.abs(face); if (face < 0.3) continue;   // the flat map has no hidden side: names from behind too
           proj(L.p[0], L.p[1], L.p[2]); cand.push({ t: L.t, x: px, y: py, d: pd, a: clamp((face - 0.3) / 0.15, 0, 1), hid: false });
@@ -203,9 +205,9 @@
           for (b = 0; b < cand.length; b++) { var C = cand[b]; if (pd < C.d - 0.09 && Math.abs(px - C.x) < 6 && Math.abs(py - C.y) < 6) C.hid = true; }
         }
         for (i = 0; i < cand.length; i++) {
-          var C2 = cand[i], hit = C2.hid; for (b = 0; b < put.length && !hit; b += 2) if (Math.abs(put[b] - C2.x) < 24 && Math.abs(put[b + 1] - C2.y) < 12) hit = true;
-          if (hit) continue; put.push(C2.x, C2.y);
-          ctx.globalAlpha = ease(fade) * C2.a; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.strokeText(C2.t, C2.x, C2.y); ctx.fillStyle = 'rgba(18,20,32,0.95)'; ctx.fillText(C2.t, C2.x, C2.y);
+          var C2 = cand[i], hit = C2.hid, hw = ctx.measureText(C2.t).width / 2; for (b = 0; b < put.length && !hit; b += 3) if (Math.abs(put[b] - C2.x) < put[b + 2] + hw + 2 && Math.abs(put[b + 1] - C2.y) < 12) hit = true;   // names do not run into each other
+          if (hit) continue; put.push(C2.x, C2.y, hw);
+          ctx.globalAlpha = ease(fade) * C2.a; ctx.strokeStyle = LIGHT ? 'rgba(24,24,28,0.9)' : 'rgba(255,255,255,0.92)'; ctx.strokeText(C2.t, C2.x, C2.y); ctx.fillStyle = LIGHT ? '#fff' : 'rgba(18,20,32,0.95)'; ctx.fillText(C2.t, C2.x, C2.y);
         }
       }
       else if (d.kind === 'grid') {
