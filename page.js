@@ -194,7 +194,7 @@
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
       var b0 = d.signed && !((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0) ? (NB + 1) >> 1 : 0;   // above the mean only: the upper half of the colours
       bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(b0 + q * (NB - 1 - b0) / 8)]; }).join(',') + ')';
-      barL[0].textContent = d.floor ? '≤ mean' : d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.signed || d.floor ? '+' : 'max';
+      barL[0].textContent = d.lo ? d.lo : d.floor ? '≤ mean' : d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.hi ? d.hi : d.signed || d.floor ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
     }
