@@ -8,10 +8,10 @@ Plain HTML and CSS, no build step.
 ## Preview
 
 ```bash
-python3 -m http.server 8137
+python3 -m http.server 8137 --bind 127.0.0.1
 ```
 
-then open <http://localhost:8137/>. The page also opens without a server: double-click `index.html` (the data files are scripts, `assets/demo/*.js`).
+Open <http://127.0.0.1:8137/> on this computer. Keep this unpublished draft local. The page also opens without a server by double-clicking `index.html` (the data files are scripts, `assets/demo/*.js`).
 
 ## Layout
 

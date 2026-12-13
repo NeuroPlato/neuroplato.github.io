@@ -194,7 +194,8 @@ a.btn:hover { background: #000; }
 .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: end; }
 .stats { display: grid; gap: 18px; }
 .split .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: start; }
-.split .stats li:has(b:not([data-count]):not(:has(i))) { grid-column: 1 / -1; }
+/* Keep the three cross-species scores together on one line. */
+#conversion .stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .stats b { background: none; color: var(--c); font-size: clamp(27px, 3vw, 36px); }
 .stats b i { font-style: normal; font-size: 0.5em; color: var(--ink-3); letter-spacing: 0; text-shadow: none; vertical-align: 0.25em; }
 .stats span { font-size: 14px; color: var(--ink-3); max-width: 24em; }
