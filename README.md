@@ -11,7 +11,7 @@ Plain HTML and CSS, no build step.
 python3 -m http.server 8137
 ```
 
-then open <http://localhost:8137/>. The page has to come from a web server: opened as a file, the interactive parts cannot load their data.
+then open <http://localhost:8137/>. The page also opens without a server: double-click `index.html` (the data files are scripts, `assets/demo/*.js`).
 
 ## Layout
 
@@ -20,7 +20,7 @@ then open <http://localhost:8137/>. The page has to come from a web server: open
 | `index.html` | the page |
 | `style.css` | styles (light page) |
 | `page.js` | the interactive parts: 3-D view of the first screen, wall of reconstructions, decoding explorer, result tabs, figure zoom. No library |
-| `assets/demo/` | data of the interactive parts: `stage.json` (positions and measured responses of the 3-D view), `explorer.json`, `pic/` (licence-free pictures of the concepts), `recon/` (reconstructions, model outputs) |
+| `assets/demo/` | data of the interactive parts: `stage.js` (positions and measured responses of the 3-D view), `explorer.js`, `pic/` (licence-free pictures of the concepts), `recon/` (reconstructions, model outputs) |
 | `assets/fig/` | figures shown on the page |
 | `assets/video/` | `encoding.mp4`, a short looping video (H.264, no sound) with a poster image |
 | `assets/demo/mouse/`, `assets/video/mouse_video.mp4` | mouse examples: image reconstruction (Du et al. 2025, stimuli CC BY 4.0) and reconstructed videos (Sensorium 2023; reconstructions only, the original frames are not shown) |
