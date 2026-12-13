@@ -150,7 +150,7 @@ a.btn:hover { background: #000; }
 .st-range::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(22, 24, 44, 0.18); }
 .st-range::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); margin-top: -5px; }
 .st-range::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--ink); }
-.st-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.st-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .st-tabs button, .ex-tabs button, .tabs button { border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 7px 4px; font-size: 14px; font-weight: 700; color: var(--ink-2); transition: background 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; }
 .st-tabs button:hover, .ex-tabs button:hover, .tabs button:hover { color: var(--ink); border-color: var(--line-2); }
 .st-tabs button.on, .ex-tabs button.on, .tabs button.on { color: #fff; background: var(--c); border-color: var(--c); box-shadow: 0 8px 20px -10px var(--c); }
@@ -344,7 +344,6 @@ footer p + p { margin-top: 10px; }
   .st-bar i { width: 60px; }
   .st-hint { bottom: 150px; }
   .stage > .st-foot { left: 10px; right: 10px; bottom: 10px; }
-  .st-tabs { grid-template-columns: repeat(3, 1fr); }
   .st-tabs button { font-size: 13.5px; padding: 6px 2px; }
   .wall { min-height: 270px; }
   .tile { width: 128px; }

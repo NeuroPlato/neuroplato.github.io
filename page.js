@@ -14,7 +14,7 @@
   // Colours of the neural modalities (same as the figures).
   var COL = { eeg: '#2a78d6', meg: '#eb6834', mua: '#1baf7a', lfp: '#9460c9', spk: '#c9a012', fmri: '#3a3a38' };
   var WHO = {
-    eeg: 'human · scalp potentials', meg: 'human · magnetic fields', mua: 'macaque · V1, V4 and IT', lfp: 'macaque · V1, V4 and IT',
+    mua: 'macaque · V1, V4 and IT', lfp: 'macaque · V1, V4 and IT',
     spk: 'mouse · six Neuropixels probes', fmri: 'human · one response map per image'
   };
   var hex = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
@@ -41,32 +41,14 @@
     var cv = $('canvas', root), ctx = cv.getContext('2d');
     var order = data.order, M = data.mods, cur = 0, phase = 0, auto = true, onScreen = false, last = 0, fade = 0, spin = 0;
     var W = 0, H = 0, DPR = 1, drag = null;
-    var view = { head: { yaw: 0.45, pitch: 0.32 }, cloud: { yaw: 0.5, pitch: 0.3 }, grid: { yaw: -0.25, pitch: 0.98 } };
+    var view = { cloud: { yaw: 0.5, pitch: 0.3 }, grid: { yaw: -0.25, pitch: 0.98 } };
     var bk = []; for (var i = 0; i < NB; i++) bk.push([]);
     var dim = [], dim2 = [];
 
     // ---- geometry of every modality
     order.forEach(function (m) {
       var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? LUT_SIGNED : lutFor(COL[m]); d.val = new Float32Array(d.n);
-      if (d.kind === 'head') {
-        var S = new Float32Array(d.dirs), n = d.n, P = [], Wi = [], Ww = [], Cv = [], N = 5200, g = Math.PI * (3 - Math.sqrt(5));
-        for (var i = 0; i < N; i++) {
-          var z = 1 - 2 * (i + 0.5) / N; if (z < -0.62) continue;
-          var r = Math.sqrt(1 - z * z), a = i * g, x = r * Math.cos(a), y = r * Math.sin(a);
-          var best = [9, 9, 9, 9], bi = [0, 0, 0, 0];
-          for (var s = 0; s < n; s++) {
-            var dx = x - S[3 * s], dy = y - S[3 * s + 1], dz = z - S[3 * s + 2], q = dx * dx + dy * dy + dz * dz;
-            if (q < best[3]) { var k = 3; while (k > 0 && best[k - 1] > q) { best[k] = best[k - 1]; bi[k] = bi[k - 1]; k--; } best[k] = q; bi[k] = s; }
-          }
-          var w = best.map(function (q) { return 1 / (q + 2e-3); }), ws = w[0] + w[1] + w[2] + w[3];
-          // nose and ears as small bumps of the surface
-          var rad = 1, an = Math.acos(clamp(y * 0.966 - z * 0.259, -1, 1)); if (an < 0.2) rad += 0.15 * (1 - an * an / 0.04);
-          var ae = Math.acos(clamp(Math.abs(x) * 0.985 - z * 0.17, -1, 1)); if (ae < 0.17) rad += 0.06 * (1 - ae * ae / 0.029);
-          P.push(x * rad, y * rad, z * rad, x, y, z); Wi.push(bi[0], bi[1], bi[2], bi[3]); Ww.push(w[0] / ws, w[1] / ws, w[2] / ws, w[3] / ws);
-          Cv.push(clamp(1 - (Math.sqrt(best[0]) - 0.3) / 0.22, 0, 1));
-        }
-        d.P = new Float32Array(P); d.Wi = new Uint16Array(Wi); d.Ww = new Float32Array(Ww); d.Cv = new Float32Array(Cv); d.S = S;
-      } else if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
+      if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
       else { d.X = new Float32Array(d.xyz); d.Sh = new Float32Array(d.shell); }
     });
 
@@ -111,8 +93,8 @@
       var m = order[cur], d = M[m], v = view[d.kind];
       var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
       var ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
-      var foot = W < 500 ? 128 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
-      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.06 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? 0.4 : d.kind === 'cloud' ? 0.37 : 0.285);
+      var foot = W < 500 ? 96 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
+      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.06 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? 0.4 : 0.37);
       var px, py, pd, pf;
       function proj(x, y, z) { var x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb; pf = 1 / (1 + 0.2 * y2); px = cx + SC * x1 * pf; py = cy - SC * z2 * pf; pd = y2; }
 
@@ -124,24 +106,7 @@
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalAlpha = ease(fade);
       for (b = 0; b < NB; b++) bk[b].length = 0; dim.length = 0; dim2.length = 0;
 
-      if (d.kind === 'head') {
-        var P = d.P, Wi = d.Wi, Ww = d.Ww, Cv = d.Cv, np_ = Cv.length, r0 = SC * 0.027;
-        for (i = 0; i < np_; i++) {
-          var nx = P[6 * i + 3], ny = P[6 * i + 4], nz = P[6 * i + 5];
-          var facing = (nx * sa + ny * ca) * cb - nz * sb;           // depth of the outward normal: negative = towards the viewer
-          proj(P[6 * i], P[6 * i + 1], P[6 * i + 2]);
-          if (facing > 0.05) { dim2.push(px, py, r0 * pf * 0.55); continue; }
-          if (Cv[i] <= 0.02) { dim.push(px, py, r0 * pf); continue; }
-          var u = (val[Wi[4 * i]] * Ww[4 * i] + val[Wi[4 * i + 1]] * Ww[4 * i + 1] + val[Wi[4 * i + 2]] * Ww[4 * i + 2] + val[Wi[4 * i + 3]] * Ww[4 * i + 3]) * Cv[i];
-          bk[bucketS(u)].push(px, py, r0 * pf * (1 + 0.25 * Math.min(1, Math.abs(u))));
-        }
-        circles(dim2, 'rgba(120,130,165,0.16)'); circles(dim, 'rgba(206,210,222,0.95)');
-        for (b = 0; b < NB; b++) circles(bk[b], d.lut[b]);
-        // the sensors themselves
-        var S = d.S; dim.length = 0;
-        for (i = 0; i < n; i++) { var x = S[3 * i], y = S[3 * i + 1], z = S[3 * i + 2]; if ((x * sa + y * ca) * cb - z * sb > -0.02) continue; proj(x * 1.02, y * 1.02, z * 1.02); dim.push(px, py, Math.max(1, SC * 0.006)); }
-        circles(dim, 'rgba(20,22,40,0.6)');
-      } else if (d.kind === 'grid') {
+      if (d.kind === 'grid') {
         var XY = d.XY, hgt = d.signed ? 0.34 : 0.5, rr = SC * (n > 600 ? 0.0085 : 0.011);
         ctx.lineWidth = Math.max(1, rr * 0.9);
         var stems = []; for (b = 0; b < NB; b++) stems.push([]);
