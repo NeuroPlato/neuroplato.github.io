@@ -1,5 +1,5 @@
 /* NeuroPlato project page — interactive parts. Plain JavaScript, no library.
-   1. the 3-D view of the hero (assets/demo/stage.json)      2. the wall of reconstructions and the decoding explorer (assets/demo/explorer.json)
+   1. the 3-D view of the hero (assets/demo/stage.js)      2. the wall of reconstructions and the decoding explorer (assets/demo/explorer.js)
    3. result tabs, figure zoom, counters, videos, reveal     The data files are written by _build/make_demo_data.py. */
 (function () {
   'use strict';
@@ -280,9 +280,16 @@
   });
 
   // the data of the interactive parts
-  var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
+  // The data files are scripts that call NP_DATA(name, object): they load from a web server and from a folder on disk alike.
+  var waiting = {};
+  window.NP_DATA = function (name, d) { if (waiting[name]) waiting[name](d); };
+  var get = function (u, name) {
+    return new Promise(function (ok, fail) {
+      var s = document.createElement('script'); waiting[name] = ok; s.src = u; s.onerror = function () { fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
+    });
+  };
   var stage = $('#stage');
-  if (stage) get('assets/demo/stage.json').then(function (d) { Stage(stage, d); stage.classList.add('ready'); }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
-  var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.json').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
-  get('assets/demo/explorer.json').then(function (d) { var w = $('#wall'), x = $('#explorer'); if (w) Wall(w, d); if (x) { Explorer(x, d); x.classList.add('ready'); } }).catch(function (e) { console.error(e); });
+  if (stage) get('assets/demo/stage.js', 'stage').then(function (d) { Stage(stage, d); stage.classList.add('ready'); }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
+  var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.js', 'mouse').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
+  get('assets/demo/explorer.js', 'explorer').then(function (d) { var w = $('#wall'), x = $('#explorer'); if (w) Wall(w, d); if (x) { Explorer(x, d); x.classList.add('ready'); } }).catch(function (e) { console.error(e); });
 })();
