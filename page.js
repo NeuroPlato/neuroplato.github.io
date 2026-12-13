@@ -31,7 +31,14 @@
     }
     return out;
   }
-  var LUT_SIGNED = ramp([[0, [150, 184, 236]], [0.3, [198, 216, 242]], [0.46, [176, 176, 178]], [0.54, [176, 176, 178]], [0.58, [112, 4, 10]], [0.7, [222, 24, 14]], [0.85, [255, 142, 16]], [1, [255, 240, 96]]]);          // pale blue (below the mean: not a suppression, so kept light), grey cortex, then the hot colours
+  // signed values (fMRI: above or below the voxel's mean). fm = colours that come with the mesh: neg = [colour near zero, colour at the end, opacity],
+  // pos = the same, or absent for the hot colours. Without fm: pale blue below the mean.
+  var FM0 = { neg: [0.8, 0.87, 0.97, 0.59, 0.72, 0.93, 0.85] }, GREY = [176, 176, 178], c255 = function (a, o) { return [a[o] * 255, a[o + 1] * 255, a[o + 2] * 255]; };
+  function lutSigned(fm) {
+    var s = fm.neg[6] > 0 ? [[0, c255(fm.neg, 3)], [0.4, c255(fm.neg, 0)], [0.46, GREY]] : [[0, GREY]];
+    s.push([0.54, GREY]); if (fm.pos) s.push([0.6, c255(fm.pos, 0)], [1, c255(fm.pos, 3)]); else s.push([0.58, [112, 4, 10]], [0.7, [222, 24, 14]], [0.85, [255, 142, 16]], [1, [255, 240, 96]]);
+    return ramp(s);
+  }
   var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.6, c], [1, mix(c, [0, 0, 0], 0.5)]]); };
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
@@ -50,7 +57,7 @@
 
     // ---- geometry of every modality
     order.forEach(function (m) {
-      var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? LUT_SIGNED : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
+      var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? lutSigned(((data.mesh || {}).style || {}).fm || FM0) : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
       if (d.kind === 'cortex') { if (!d.full) d.val4 = new Float32Array(2 * data.mesh.n4); }
       else if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
       else { d.X = new Float32Array(d.xyz); d.Sh = new Float32Array(d.shell); }
@@ -79,12 +86,12 @@
       var PLACE = 'uniform vec4 rot,vw;uniform vec2 sz;vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
-        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs;uniform vec4 lt;uniform vec2 ed;' +
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
         'vec3 hot(float k){return k<0.3?mix(vec3(0.44,0.015,0.04),vec3(0.87,0.095,0.055),k/0.3):k<0.65?mix(vec3(0.87,0.095,0.055),vec3(1.0,0.555,0.06),(k-0.3)/0.35):mix(vec3(1.0,0.555,0.06),vec3(1.0,0.94,0.38),(k-0.65)/0.35);}' +
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
         'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
         'if(md<0.5){col=hot(clamp((vV-0.28)/0.72,0.0,1.0));a=smoothstep(0.26,0.36,vV)*0.97;}' +
-        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?hot(k):mix(vec3(0.8,0.87,0.97),vec3(0.59,0.72,0.93),k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.97:0.85);}' +
+        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?(fa.y>0.5?mix(p0,p1,k):hot(k)):mix(n0,n1,k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.97:fa.x);}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
       // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
       var pl = prog('attribute vec3 p,o;attribute float sd;uniform float wd;' + PLACE + 'void main(){vec4 a=place(turn(p),0.007),b=place(turn(o),0.007);vec2 d=(b.xy-a.xy)*sz;float l=length(d);' +
@@ -98,6 +105,8 @@
       var ST = me.style || { g: [0.88, 0.885, 0.9], s: [0.59, 0.59, 0.6], edge: [-0.1, 0.2], amb: 0.52, dif: 0.45, rim: 0, line: [0.1, 0.11, 0.18, 0.5] };
       gl.useProgram(pr.p); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cg'), ST.g); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cs'), ST.s);
       gl.uniform4f(gl.getUniformLocation(pr.p, 'lt'), ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(gl.getUniformLocation(pr.p, 'ed'), ST.edge);
+      var FM = ST.fm || FM0, U3 = function (nm, a, o) { gl.uniform3f(gl.getUniformLocation(pr.p, nm), a[o], a[o + 1], a[o + 2]); };
+      U3('n0', FM.neg, 0); U3('n1', FM.neg, 3); U3('p0', FM.pos || FM.neg, 0); U3('p1', FM.pos || FM.neg, 3); gl.uniform2f(gl.getUniformLocation(pr.p, 'fa'), FM.neg[6], FM.pos ? 1 : 0);
       var BI = null, bA, bO, bD, iB, lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd');
       if (me.bpos) (function () {
         var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535) return;
@@ -148,7 +157,7 @@
       if (d.image) { stim.src = 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
       bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(q * (NB - 1) / 8)]; }).join(',') + ')';
-      barL[0].textContent = d.signed ? '−' : '0'; barL[1].textContent = d.signed ? '+' : 'max';
+      barL[0].textContent = d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.signed ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
     }
