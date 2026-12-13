@@ -246,24 +246,26 @@
     </ul>
 
     <div class="mz reveal" id="mousebox">
-      <div class="mz-main">
-        <h3>Image reconstruction</h3>
-        <figure class="mz-row mz-seen"><img alt="" width="528" height="132"><figcaption>Seen image</figcaption></figure>
-        <figure class="mz-row mz-recon"><img alt="" width="528" height="132"><figcaption>NeuroPlato<small>from calcium imaging of visual cortex</small></figcaption></figure>
-        <figure class="mz-row mz-ridge"><img alt="" width="528" height="132"><figcaption>Ridge regression<small>a linear map from the recording to pixels</small></figcaption></figure>
+      <h3>Image reconstruction</h3>
+      <p class="mz-sub">Each row is one test image: the image the mouse saw, and what two methods reconstruct from calcium imaging of its visual cortex.</p>
+      <div class="mg">
+        <div class="mg-head" aria-hidden="true"><span>Seen image</span><span class="np">NeuroPlato</span><span>Ridge regression <small>a linear map to pixels</small></span></div>
+        <div class="mg-rows"></div>
       </div>
-      <div class="mz-strip" aria-label="Test images"></div>
+      <button type="button" class="mg-more" hidden></button>
       <p class="ex-note">Selected test images of one mouse (the best by pixel correlation). Seen images: natural textures of Du et al. 2025 (Janelia figshare, item 28797638; CC BY 4.0), in greyscale at reduced size.</p>
     </div>
 
-    <figure class="screen reveal">
+    <div class="mz mz-video reveal">
+      <h3>Video reconstruction</h3>
+      <p class="mz-sub">Six test clips of one mouse, 8 s each, reconstructed by NeuroPlato from calcium imaging of visual cortex (Sensorium 2023). Every tile is a reconstruction; the videos that the mouse saw are not reproduced on this page.</p>
       <div class="vid">
-        <video muted loop playsinline preload="none" width="1560" height="588" poster="assets/video/mouse_video.jpg" aria-label="Six videos reconstructed from calcium imaging of mouse visual cortex, playing side by side.">
+        <video muted loop playsinline preload="none" width="1560" height="588" poster="assets/video/mouse_video.jpg" aria-label="Six videos reconstructed by NeuroPlato from calcium imaging of mouse visual cortex, playing side by side. The videos that the mouse saw are not shown.">
           <source src="assets/video/mouse_video.mp4" type="video/mp4">
         </video>
+        <div class="vid-tags" aria-hidden="true"><span><b><i>Reconstruction </i>1</b></span><span><b><i>Reconstruction </i>2</b></span><span><b><i>Reconstruction </i>3</b></span><span><b><i>Reconstruction </i>4</b></span><span><b><i>Reconstruction </i>5</b></span><span><b><i>Reconstruction </i>6</b></span></div>
       </div>
-      <figcaption><b>Video reconstruction.</b> Videos reconstructed by NeuroPlato from calcium imaging of mouse visual cortex (Sensorium 2023): six test clips of one mouse, 8 s each. Only the reconstructions are shown; the videos that the mouse saw are not reproduced here.</figcaption>
-    </figure>
+    </div>
   </div>
 </section>
 
