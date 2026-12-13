@@ -31,7 +31,7 @@
     }
     return out;
   }
-  var LUT_SIGNED = ramp([[0, [10, 48, 120]], [0.25, [64, 142, 222]], [0.5, ZERO], [0.75, [236, 106, 70]], [1, [150, 14, 30]]]);          // blue, light grey, red
+  var LUT_SIGNED = ramp([[0, [142, 172, 220]], [0.25, [196, 212, 238]], [0.5, ZERO], [0.75, [236, 106, 70]], [1, [150, 14, 30]]]);          // pale blue (below the mean: not a suppression, so kept light), light grey, red
   var lutFor = function (c) { c = hex(c); return ramp([[0, ZERO], [0.6, c], [1, mix(c, [0, 0, 0], 0.5)]]); };
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
@@ -83,7 +83,7 @@
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
         'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
         'if(md<0.5){col=vV<0.64?mix(vec3(0.73,0.06,0.12),vec3(0.97,0.44,0.11),clamp((vV-0.3)/0.34,0.0,1.0)):mix(vec3(0.97,0.44,0.11),vec3(1.0,0.89,0.38),clamp((vV-0.64)/0.36,0.0,1.0));a=smoothstep(0.27,0.43,vV)*0.96;}' +
-        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?mix(vec3(0.96,0.66,0.55),vec3(0.75,0.07,0.12),k):mix(vec3(0.6,0.76,0.95),vec3(0.1,0.3,0.76),k);a=smoothstep(0.07,0.16,m)*0.96;}' +
+        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?mix(vec3(0.96,0.66,0.55),vec3(0.75,0.07,0.12),k):mix(vec3(0.8,0.86,0.95),vec3(0.56,0.67,0.86),k);a=smoothstep(0.07,0.16,m)*(vV>0.0?0.96:0.85);}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
       // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
       var pl = prog('attribute vec3 p,o;attribute float sd;uniform float wd;' + PLACE + 'void main(){vec4 a=place(turn(p),0.007),b=place(turn(o),0.007);vec2 d=(b.xy-a.xy)*sz;float l=length(d);' +
