@@ -11,23 +11,27 @@ Plain HTML and CSS, no build step.
 python3 -m http.server 8137
 ```
 
-then open <http://localhost:8137/>. Opening `index.html` directly in a browser works as well.
+then open <http://localhost:8137/>. The page has to come from a web server: opened as a file, the interactive parts cannot load their data.
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
 | `index.html` | the page |
-| `style.css` | styles |
+| `style.css` | styles (dark page; the paper figures stay on white cards) |
+| `page.js` | the interactive parts: 3-D view of the first screen, wall of reconstructions, decoding explorer, result tabs, figure zoom. No library |
+| `assets/demo/` | data of the interactive parts: `stage.json` (positions and measured responses of the 3-D view), `explorer.json`, `pic/` (licence-free pictures of the concepts), `recon/` (reconstructions, model outputs) |
 | `assets/fig/` | figures shown on the page |
-| `assets/video/` | short looping videos (H.264, no sound) with a poster image each; `recordings_wide` is shown on wide screens, `recordings_tall` on phones |
+| `assets/video/` | `encoding.mp4`, a short looping video (H.264, no sound) with a poster image |
 | `assets/logo/` | wordmark (`neuroplato-wordmark.svg`, `-dark.svg`), icon (`neuroplato-mark.svg`) and the script that draws them |
 | `.nojekyll` | serve the files as they are on GitHub Pages |
 
 ## Editing
 
-- Videos start when they come on screen and pause when they leave it (script at the end of `index.html`); readers who ask for reduced motion get the poster with controls.
+- The video, the 3-D view and the explorer run only while they are on screen (`page.js`); readers who ask for reduced motion get still pictures with controls.
+- The 3-D view cycles through the six recording types until a tab is chosen; dragging rotates it, the bar sets the time.
+- Every photograph of a stimulus is a licence-free picture of the same concept (THINGSplus, CC0), never the stimulus itself.
 
 - Placeholders carry the classes `tbf`, `tbf-box` and `btn todo` in `index.html`; search for them to find what is still to be filled.
-- The wordmark is drawn by `assets/logo/make_logo.py` (no font file needed). `python3 assets/logo/make_logo.py apply` rewrites the SVG files and the two inline copies in `index.html`.
+- The wordmark is drawn by `assets/logo/make_logo.py` (no font file needed). `python3 assets/logo/make_logo.py apply` rewrites the SVG files and the two inline copies in `index.html` (the version for dark backgrounds).
 - The page asks search engines not to index it (`<meta name="robots" ...>` in `index.html`); remove that line when the page goes public.
