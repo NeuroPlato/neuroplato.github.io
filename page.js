@@ -79,11 +79,12 @@
       var PLACE = 'uniform vec4 rot,vw;uniform vec2 sz;vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
-        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md,fl;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
         'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
-        'vec3 base=mix(cg,cs,smoothstep(ed.x,ed.y,vS))*lit;vec3 col;float a;' +
-        'if(md<0.5){col=hot(clamp(vV,0.0,1.0));a=smoothstep(0.26,0.36,vV);}' +
+        'float fold=smoothstep(ed.x,ed.y,vS);vec3 base=mix(cg,cs,fold)*lit;vec3 col;float a;' +
+        'if(md>1.5){col=hot(clamp((vV-fl)/(1.0-fl),0.0,1.0))*(1.0-0.2*fold);a=0.88*smoothstep(0.0,fl,vV);}' +   // values start at fl; below it: no measurement at this point
+        'else if(md<0.5){col=hot(clamp(vV,0.0,1.0))*(1.0-0.2*fold);a=0.88;}' +   // no threshold: every value is coloured; sulci a little darker, so that the folds stay visible
         'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?(fa.y>0.5?mix(p0,p1,k):hot(clamp(m,0.0,1.0))):mix(n0,n1,k);a=smoothstep(0.07,0.16,m)*(vV>0.0?1.0:fa.x);}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*min(lit,1.0)),a),1.0);}');
       // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
@@ -92,7 +93,7 @@
       var abuf = function (arr, usage) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW); return bf; };
       var ibuf = function (arr) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, arr, gl.STATIC_DRAW); return bf; };
       var at = function (loc, bf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
-      var lN = gl.getAttribLocation(pr.p, 'n'), lS = gl.getAttribLocation(pr.p, 's'), lV = gl.getAttribLocation(pr.p, 'v'), uM = gl.getUniformLocation(pr.p, 'md'), uC = gl.getUniformLocation(pl.p, 'col');
+      var lN = gl.getAttribLocation(pr.p, 'n'), lS = gl.getAttribLocation(pr.p, 's'), lV = gl.getAttribLocation(pr.p, 'v'), uM = gl.getUniformLocation(pr.p, 'md'), uF = gl.getUniformLocation(pr.p, 'fl'), uC = gl.getUniformLocation(pl.p, 'col');
       var lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd'), UL = {};
       ['cg', 'cs', 'lt', 'ed', 'n0', 'n1', 'p0', 'p1', 'fa'].forEach(function (nm) { UL[nm] = gl.getUniformLocation(pr.p, nm); });
       // the buffers of one mesh.  A mesh comes either with its points and triangles, or (grid) as a square lattice laid over a flat map: for each
@@ -167,7 +168,7 @@
           gl.useProgram(pr.p); at(0, G.bP, 3); at(lN, G.bN, 3); at(lS, G.bS, 1); at(lV, G.bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
           gl.uniform3fv(UL.cg, ST.g); gl.uniform3fv(UL.cs, ST.s); gl.uniform4f(UL.lt, ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(UL.ed, ST.edge); var FP = FM.pos || FM.neg;
           gl.uniform3f(UL.n0, FM.neg[0], FM.neg[1], FM.neg[2]); gl.uniform3f(UL.n1, FM.neg[3], FM.neg[4], FM.neg[5]); gl.uniform3f(UL.p0, FP[0], FP[1], FP[2]); gl.uniform3f(UL.p1, FP[3], FP[4], FP[5]); gl.uniform2f(UL.fa, FM.neg[6], FM.pos ? 1 : 0);
-          gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.signed ? 1 : 0);
+          gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.floor ? 2 : d.signed ? 1 : 0); gl.uniform1f(uF, d.floor || 0.5);
           gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.iT); gl.drawElements(gl.TRIANGLES, G.I.length, ITYPE, 0);
           if (!G.BI) return;
           gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, G.bA, 3); at(lO, G.bO, 3); at(lD, G.bD, 1);
@@ -193,7 +194,7 @@
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
       var b0 = d.signed && !((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0) ? (NB + 1) >> 1 : 0;   // above the mean only: the upper half of the colours
       bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(b0 + q * (NB - 1 - b0) / 8)]; }).join(',') + ')';
-      barL[0].textContent = d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.signed ? '+' : 'max';
+      barL[0].textContent = d.floor ? '≤ mean' : d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.signed || d.floor ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
     }
