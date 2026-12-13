@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Draft: keep search engines out until the authors decide to publish. -->
+<meta name="robots" content="noindex, nofollow">
+<title>NeuroPlato — a foundation model of visual brain activity</title>
+<meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
+<link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
+<link rel="stylesheet" href="style.css">
+<!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
+</head>
+<body>
+
+<div class="draft">Draft template, not published. Items in dashed yellow boxes are still to be filled.</div>
+
+<header class="top">
+  <div class="top-in">
+    <!-- Wordmark drawn by assets/logo/make_logo.py (run it with "apply" to redraw both copies). -->
+    <a class="brand" href="#top"><!-- brand:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gA_nav" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#2a78d6"/><stop offset="0.45" stop-color="#9460c9"/><stop offset="0.76" stop-color="#dd4f8c"/><stop offset="1" stop-color="#eb6834"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gA_nav)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gA_nav)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#3a3a38" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#1c1c1a" stroke="none"/></g></svg><!-- brand:end --></a>
+    <nav aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#results">Results</a>
+      <a href="#method">How it works</a>
+      <a href="#resources">Resources</a>
+      <a href="#cite">Cite</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================================================================ title block -->
+<section class="hero">
+  <div class="wrap">
+    <h1 class="wordmark"><!-- wordmark:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gA_hero" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#2a78d6"/><stop offset="0.45" stop-color="#9460c9"/><stop offset="0.76" stop-color="#dd4f8c"/><stop offset="1" stop-color="#eb6834"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gA_hero)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gA_hero)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#3a3a38" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#1c1c1a" stroke="none"/></g></svg><!-- wordmark:end --></h1>
+    <p class="title">A foundation model of visual brain activity across modalities and species</p>
+
+    <p class="authors"><span class="tbf">To be filled: authors, with equal-contribution and corresponding marks</span></p>
+    <p class="affils"><span class="tbf">To be filled: affiliations</span></p>
+    <p class="venue"><span class="tbf">To be filled: venue and year</span></p>
+
+    <ul class="links">
+      <li><span class="btn todo" aria-disabled="true">Paper <small>to be filled</small></span></li>
+      <li><span class="btn todo" aria-disabled="true">Code <small>to be filled</small></span></li>
+      <li><span class="btn todo" aria-disabled="true">Data <small>to be filled</small></span></li>
+      <li><span class="btn todo" aria-disabled="true">Model weights <small>to be filled</small></span></li>
+      <li><a class="btn" href="#cite">Cite</a></li>
+    </ul>
+
+    <ul class="chips" aria-label="Neural modalities and species">
+      <li style="--c: var(--eeg)">EEG</li>
+      <li style="--c: var(--meg)">MEG</li>
+      <li style="--c: var(--mua)">MUA</li>
+      <li style="--c: var(--lfp)">LFP</li>
+      <li style="--c: var(--fmri)">fMRI</li>
+      <li class="sep" aria-hidden="true">|</li>
+      <li class="plain">Human</li>
+      <li class="plain">Macaque</li>
+      <li class="plain">Mouse</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ summary -->
+<section id="overview">
+  <div class="wrap">
+    <div class="text">
+      <h2>One model for image-evoked brain activity</h2>
+      <p class="lead">NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings. Recordings of five neural modalities and the images that evoked them are aligned in one shared representation space, so the same model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, modalities and species.</p>
+      <p class="muted">The neural backbone is trained from scratch, jointly on human and macaque recordings, and is extended to mouse electrophysiology and calcium imaging.</p>
+    </div>
+
+    <ul class="facts">
+      <li><b>5</b><span>neural modalities</span></li>
+      <li><b>3</b><span>species</span></li>
+      <li><b>12</b><span>human and macaque data sets</span></li>
+      <li><b>4.4 M</b><span>trials</span></li>
+      <li><b>119 k</b><span>images</span></li>
+    </ul>
+
+    <figure>
+      <div class="fig">
+        <a href="assets/fig/overview_data_tasks.png"><img src="assets/fig/overview_data_tasks.png" width="2125" height="565" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a>
+      </div>
+      <figcaption>Data and tasks. Photographs are licence-free images of the same object concepts, not the stimuli. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="fig">
+        <a href="assets/fig/summary_radars.png"><img src="assets/fig/summary_radars.png" width="2125" height="707" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a>
+      </div>
+      <figcaption>NeuroPlato (black) and the best comparison method (grey) on every data set, for the three tasks. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================================ key results -->
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+
+    <article class="result" id="decoding">
+      <div class="text">
+        <span class="tag" style="--c: var(--decoding)">Decoding</span>
+        <h3>From brain activity to the seen image</h3>
+        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates reaches 96.3% on THINGS-EEG2 and 81.3% on THINGS-MEG, 21.3 and 18.8 percentage points above the strongest comparison method.</p>
+        <p>For people who are absent from training, the same decoder works without labelled calibration data (25.9% on THINGS-EEG2; chance, 0.5%).</p>
+      </div>
+      <figure>
+        <div class="fig">
+          <a href="assets/fig/decoding_examples.png"><img src="assets/fig/decoding_examples.png" width="2125" height="757" alt="One test image per neural modality: recorded response, shared encoder, the five best-ranked candidate images and the reconstructed image."></a>
+        </div>
+        <figcaption>One test image per neural modality. Photographs are licence-free images of the same concepts, not the stimuli. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+      </figure>
+    </article>
+
+    <article class="result" id="scaling">
+      <div class="text">
+        <span class="tag" style="--c: var(--decoding)">Scaling</span>
+        <h3>More recordings and longer training keep helping</h3>
+        <p>Mean test retrieval error over five data sets falls from 95% with 1/64 of the training data to 6.5% with the full corpus, along approximate power laws and without a plateau. At the current scale, more recordings and longer training help more than a larger model.</p>
+      </div>
+      <figure>
+        <div class="fig">
+          <a href="assets/fig/scaling_compute.png"><img src="assets/fig/scaling_compute.png" width="2125" height="395" alt="Validation error against training compute for four model sizes, for the mean over all data sets and for five data sets, with the lowest error reached at each compute and a power-law fit."></a>
+        </div>
+        <figcaption>Validation error against training compute for four model sizes. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+      </figure>
+    </article>
+
+    <article class="result" id="encoding">
+      <div class="text">
+        <span class="tag" style="--c: var(--encoding)">Encoding</span>
+        <h3>From an image to the response it evokes</h3>
+        <p>The model predicts the response pattern across sensors, electrodes or cortex, and its time course. With the same linear read-out, NeuroPlato scores highest on all six human and macaque data sets of a published encoding benchmark, against seven image models, and above its own image backbone in 79 of 81 comparisons across regions, sensor groups and individuals.</p>
+      </div>
+      <figure>
+        <div class="fig">
+          <a href="assets/fig/encoding_examples.png"><img src="assets/fig/encoding_examples.png" width="2125" height="582" alt="Predicted and measured responses to one test image for EEG, MEG, MUA, LFP and fMRI: pattern across sensors, electrodes or cortex, and time courses."></a>
+        </div>
+        <figcaption>Predicted and measured responses to one test image per data set. Photographs are licence-free images of the same concepts. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+      </figure>
+    </article>
+
+    <article class="result" id="conversion">
+      <div class="text">
+        <span class="tag" style="--c: var(--conversion)">Conversion</span>
+        <h3>From one recording to another</h3>
+        <p>Through the shared space, a recording is re-expressed as the response of another individual or another neural modality. From MEG alone, NeuroPlato predicts the fMRI responses of other participants with a noise-normalized correlation of 57.0%, against 33.3% for ridge regression.</p>
+        <p>Conversion also crosses species: from human EEG, MEG or fMRI the model predicts the MUA of a monkey that is absent from training, without any data from that monkey (32.2, 38.4 and 37.2%), and the converted signals keep the correspondence between the visual hierarchies of the two species.</p>
+      </div>
+      <figure>
+        <div class="fig tall">
+          <a href="assets/fig/conversion_scores.png"><img src="assets/fig/conversion_scores.png" width="2125" height="1343" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a>
+        </div>
+        <figcaption>Conversion to new individuals, between neural modalities and between species. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+      </figure>
+    </article>
+
+    <article class="result" id="mouse">
+      <div class="text">
+        <span class="tag" style="--c: var(--mua)">Mouse visual cortex</span>
+        <h3>Decoding seen images and videos in the mouse</h3>
+        <p>The framework extends to mouse electrophysiology and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+        <p><span class="tbf">To be filled: key numbers</span></p>
+      </div>
+      <figure>
+        <div class="tbf-box">
+          <strong>Figure to be filled</strong>
+          <span>Mouse decoding: example reconstructions and scores</span>
+        </div>
+      </figure>
+    </article>
+
+    <article class="result" id="mechanism">
+      <div class="text">
+        <span class="tag">Mechanism</span>
+        <h3>What is shared across modalities and species</h3>
+        <p>A linear read-out of 66 object dimensions, fitted on the embeddings of one recording, transfers unchanged to another individual, another neural modality and another species (<i>r</i> = 0.28 for the same individual; 0.24, 0.22 and 0.20), whereas methods that train one model per modality stay below 0.04 across modalities and species.</p>
+        <p>The recorded signals show a matching order without the model: dimensions that are read out well from human fMRI are read out well from macaque MUA (Spearman <i>ρ</i> = 0.57), and dimensions carried by higher macaque areas peak later in human EEG and MEG.</p>
+      </div>
+      <figure>
+        <div class="fig">
+          <a href="assets/fig/mechanism_dimensions.png"><img src="assets/fig/mechanism_dimensions.png" width="2125" height="377" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, NICE and ATM-S. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a>
+        </div>
+        <figcaption>Object dimensions in the shared space (left) and in the recorded signals (right). <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+      </figure>
+    </article>
+
+  </div>
+</section>
+
+<!-- ================================================================ how it works -->
+<section id="method">
+  <div class="wrap">
+    <div class="text">
+      <h2>How it works</h2>
+      <p>Different recordings of the same visual world keep a shared geometry in how they represent stimuli. NeuroPlato uses the image as an external anchor to align them, and learns the mappings into and out of the shared space in both directions.</p>
+    </div>
+
+    <figure>
+      <div class="fig">
+        <a href="assets/fig/architecture.png"><img src="assets/fig/architecture.png" width="2125" height="705" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a multimodal detokenizer leads back to recordings, and a linear prior with a frozen diffusion model to images."></a>
+      </div>
+      <figcaption>Grey modules have weights shared by all neural modalities, coloured modules weights specific to one; dashed outlines, frozen weights. <span class="swipe">Scroll sideways to see the whole figure.</span></figcaption>
+    </figure>
+
+    <ol class="steps">
+      <li>
+        <h3>Tokenize each recording</h3>
+        <p>A tokenizer per neural modality cuts the signal into patches, and sensor attention adapts it to any sensor layout, including that of a new individual.</p>
+      </li>
+      <li>
+        <h3>Share the computation</h3>
+        <p>Temporal and spatial attention are shared by all neural modalities; feed-forward layers are specific to each. Projection heads align neural and image embeddings in one space.</p>
+      </li>
+      <li>
+        <h3>Read out in any direction</h3>
+        <p>Similarity search and a frozen diffusion model give the image; a multimodal detokenizer gives the response in any target recording, from an image or from another recording.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ resources -->
+<section id="resources">
+  <div class="wrap">
+    <h2>Resources</h2>
+    <ul class="cards">
+      <li>
+        <h3>Code</h3>
+        <p>Training and evaluation code.</p>
+        <span class="tbf">To be filled: repository and licence</span>
+      </li>
+      <li>
+        <h3>Model weights</h3>
+        <p>Pretrained NeuroPlato models.</p>
+        <span class="tbf">To be filled: link</span>
+      </li>
+      <li>
+        <h3>Data</h3>
+        <p>Public data sets used for training and evaluation; recordings collected in this study.</p>
+        <span class="tbf">To be filled: list and links</span>
+      </li>
+      <li>
+        <h3>Contact</h3>
+        <p>Questions about the model or the data.</p>
+        <span class="tbf">To be filled: contact</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ BibTeX -->
+<section id="cite">
+  <div class="wrap">
+    <div class="text">
+      <h2>BibTeX</h2>
+      <p class="muted">Please cite the paper as follows.</p>
+    </div>
+    <div class="bib text">
+      <button class="copy" type="button" data-copy="bibtex">Copy</button>
+<pre id="bibtex">@article{neuroplato,
+  title   = {A foundation model of visual brain activity
+             across modalities and species},
+  author  = {<mark>to be filled</mark>},
+  journal = {<mark>to be filled</mark>},
+  year    = {<mark>to be filled</mark>}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="tbf">To be filled: acknowledgements and funding</span></p>
+    <p><span class="tbf">To be filled: copyright line, laboratory or institution</span></p>
+  </div>
+</footer>
+
+<script>
+  // Copy the BibTeX entry.
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = document.getElementById(b.dataset.copy).innerText;
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(t).then(function () {
+        b.textContent = 'Copied';
+        setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+      });
+    });
+  });
+</script>
+</body>
+</html>
