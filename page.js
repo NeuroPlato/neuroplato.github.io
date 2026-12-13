@@ -68,17 +68,7 @@
     if (data.mesh) (function () {
       var me = data.mesh, glc = document.createElement('canvas'); glc.className = 'st-gl'; root.insertBefore(glc, cv);
       var gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
-      var P = new Float32Array(b64(me.pos, Int16Array)), nv = me.nf || me.n, I = b64(me.tri, Uint16Array), S = new Float32Array(new Int8Array(b64(me.sulc, Uint8Array).buffer)), i, k;
       var U32 = gl.getExtension('OES_element_index_uint'), ITYPE = U32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-      if (U32) { I = new Uint32Array(I); if (me.triN) for (i = 3 * me.triN[0]; i < I.length; i++) I[i] += nv / 2; }   // a finer mesh numbers its triangles within each hemisphere
-      else if (nv > 65535) throw new Error('mesh too large for this browser');
-      for (i = 0; i < P.length; i++) P[i] /= 32000; for (i = 0; i < nv; i++) S[i] /= 127;
-      var Nn = new Float32Array(3 * nv);                                     // vertex normals: sum of the normals of the triangles around a vertex
-      for (k = 0; k < I.length; k += 3) {
-        var a = 3 * I[k], b = 3 * I[k + 1], c = 3 * I[k + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
-        var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-        Nn[a] += nx; Nn[a + 1] += ny; Nn[a + 2] += nz; Nn[b] += nx; Nn[b + 1] += ny; Nn[b + 2] += nz; Nn[c] += nx; Nn[c + 1] += ny; Nn[c + 2] += nz;
-      }
       var sh = function (type, text) { var s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       var prog = function (vs, fs) {
         var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
@@ -102,16 +92,48 @@
       var abuf = function (arr, usage) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW); return bf; };
       var ibuf = function (arr) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, arr, gl.STATIC_DRAW); return bf; };
       var at = function (loc, bf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
-      var vals = new Float32Array(nv), bP = abuf(P), bN = abuf(Nn), bS = abuf(S), bV = abuf(vals, gl.DYNAMIC_DRAW), iT = ibuf(I);
       var lN = gl.getAttribLocation(pr.p, 'n'), lS = gl.getAttribLocation(pr.p, 's'), lV = gl.getAttribLocation(pr.p, 'v'), uM = gl.getUniformLocation(pr.p, 'md'), uC = gl.getUniformLocation(pl.p, 'col');
-      // colours of the surface (gyri, sulci, light) and of the atlas lines; set with the mesh
-      var ST = me.style || { g: [0.88, 0.885, 0.9], s: [0.59, 0.59, 0.6], edge: [-0.1, 0.2], amb: 0.52, dif: 0.45, rim: 0, line: [0.1, 0.11, 0.18, 0.5] };
-      gl.useProgram(pr.p); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cg'), ST.g); gl.uniform3fv(gl.getUniformLocation(pr.p, 'cs'), ST.s);
-      gl.uniform4f(gl.getUniformLocation(pr.p, 'lt'), ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(gl.getUniformLocation(pr.p, 'ed'), ST.edge);
-      var FM = ST.fm || FM0, U3 = function (nm, a, o) { gl.uniform3f(gl.getUniformLocation(pr.p, nm), a[o], a[o + 1], a[o + 2]); };
-      U3('n0', FM.neg, 0); U3('n1', FM.neg, 3); U3('p0', FM.pos || FM.neg, 0); U3('p1', FM.pos || FM.neg, 3); gl.uniform2f(gl.getUniformLocation(pr.p, 'fa'), FM.neg[6], FM.pos ? 1 : 0);
-      var BI = null, bA, bO, bD, iB, lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd');
-      if (me.bpos) (function () {
+      var lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd'), UL = {};
+      ['cg', 'cs', 'lt', 'ed', 'n0', 'n1', 'p0', 'p1', 'fa'].forEach(function (nm) { UL[nm] = gl.getUniformLocation(pr.p, nm); });
+      // the buffers of one mesh.  A mesh comes either with its points and triangles, or (grid) as a square lattice laid over a flat map: for each
+      // hemisphere the size of the lattice, its corner, the step, and one bit per lattice point; points and triangles are made here
+      function geom(me) {
+        var P, I, S = new Float32Array(new Int8Array(b64(me.sulc, Uint8Array).buffer)), nv, i, k;
+        if (me.grid) {
+          if (!U32) throw new Error('mesh too large for this browser');
+          var pp = [], ii = [], off = 0;
+          me.grid.forEach(function (g) {
+            var B = b64(g.m, Uint8Array), w = g.w, h = g.h, id = new Int32Array(w * h), c = 0, x, y, q;
+            for (q = 0; q < w * h; q++) id[q] = (B[q >> 3] >> (7 - (q & 7))) & 1 ? off + c++ : -1;
+            for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (id[y * w + x] >= 0) pp.push(g.x0 + x * g.s, 0, g.z0 + y * g.s);
+            for (y = 0; y < h - 1; y++) for (x = 0; x < w - 1; x++) {
+              var a = id[y * w + x], b = id[y * w + x + 1], e = id[(y + 1) * w + x], f = id[(y + 1) * w + x + 1];
+              if (a >= 0 && b >= 0 && e >= 0) ii.push(a, b, e);
+              if (b >= 0 && f >= 0 && e >= 0) ii.push(b, f, e);
+            }
+            off += c;
+          });
+          P = new Float32Array(pp); I = new Uint32Array(ii); nv = off;
+        } else {
+          P = new Float32Array(b64(me.pos, Int16Array)); nv = me.nf || me.n; I = b64(me.tri, Uint16Array);
+          if (U32) { I = new Uint32Array(I); if (me.triN) for (i = 3 * me.triN[0]; i < I.length; i++) I[i] += nv / 2; }   // a finer mesh numbers its triangles within each hemisphere
+          else if (nv > 65535) throw new Error('mesh too large for this browser');
+          for (i = 0; i < P.length; i++) P[i] /= 32000;
+        }
+        for (i = 0; i < nv; i++) S[i] /= 127;
+        var Nn = new Float32Array(3 * nv);                                   // vertex normals: sum of the normals of the triangles around a vertex
+        for (k = 0; k < I.length; k += 3) {
+          var a = 3 * I[k], b = 3 * I[k + 1], c = 3 * I[k + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+          var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+          Nn[a] += nx; Nn[a + 1] += ny; Nn[a + 2] += nz; Nn[b] += nx; Nn[b + 1] += ny; Nn[b + 2] += nz; Nn[c] += nx; Nn[c + 1] += ny; Nn[c + 2] += nz;
+        }
+        // colours of the surface (gyri, sulci, light) and of the lines around regions come with the mesh
+        var G = { me: me, pos: P, nv: nv, I: I, vals: new Float32Array(nv), BI: null, ST: me.style || { g: [0.88, 0.885, 0.9], s: [0.59, 0.59, 0.6], edge: [-0.1, 0.2], amb: 0.52, dif: 0.45, rim: 0, line: [0.1, 0.11, 0.18, 0.5] } };
+        G.bP = abuf(P); G.bN = abuf(Nn); G.bS = abuf(S); G.bV = abuf(G.vals, gl.DYNAMIC_DRAW); G.iT = ibuf(I);
+        if (me.bpos) border(G, me);
+        return G;
+      }
+      function border(G, me) {
         var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535 && !U32) return;
         var A = new Float32Array(12 * ns), O = new Float32Array(12 * ns), D = new Float32Array(4 * ns), X = new (U32 ? Uint32Array : Uint16Array)(6 * ns);
         for (var s = 0; s < ns; s++) {
@@ -120,15 +142,16 @@
           D[4 * s] = 1; D[4 * s + 1] = -1; D[4 * s + 2] = -1; D[4 * s + 3] = 1;
           X.set([4 * s, 4 * s + 1, 4 * s + 2, 4 * s + 1, 4 * s + 3, 4 * s + 2], 6 * s);
         }
-        bA = abuf(A); bO = abuf(O); bD = abuf(D); iB = ibuf(X); BI = X;
-      })();
+        G.bA = abuf(A); G.bO = abuf(O); G.bD = abuf(D); G.iB = ibuf(X); G.BI = X;
+      }
+      var G0 = geom(me), nv = G0.nv; order.forEach(function (m) { if (M[m].mesh) M[m].G = geom(M[m].mesh); });   // a recording type may bring a mesh of its own
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = me.n / 2, rest = n5 - n4, n6 = nv / 2, parf = me.parf ? b64(me.parf, Uint16Array) : null, v5 = parf ? new Float32Array(me.n) : vals;
+      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = me.n / 2, rest = n5 - n4, n6 = nv / 2, parf = me.parf ? b64(me.parf, Uint16Array) : null, v5 = parf ? new Float32Array(me.n) : G0.vals;
       GL = {
-        canvas: glc, pos: P,
+        canvas: glc, pos: G0.pos,
         size: function () { glc.width = cv.width; glc.height = cv.height; gl.viewport(0, 0, glc.width, glc.height); },
         draw: function (d, v, ca, sa, cb, sb, cx, cy, SC) {
-          var h, i, o, q, own = d.full && v.length === nv;                  // values given at every vertex that is drawn
+          var G = d.G || G0, vals = G.vals, ST = G.ST, FM = ST.fm || FM0, h, i, o, q, own = G !== G0 || (d.full && v.length === nv);   // values given at every vertex that is drawn
           if (own) vals.set(v);
           else if (d.full && v.length > me.n) for (h = 0; h < 2; h++) for (i = 0; i < n5; i++) v5[h * n5 + i] = v[h * (v.length / 2) + i];   // given on a finer mesh than this one: its first vertices are these
           else if (d.full) v5.set(v);
@@ -141,13 +164,15 @@
             for (i = 0; i < more; i++) vals[o + n5 + i] = 0.5 * (v5[o5 + parf[q + 2 * i]] + v5[o5 + parf[q + 2 * i + 1]]);
           }
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          gl.useProgram(pr.p); at(0, bP, 3); at(lN, bN, 3); at(lS, bS, 1); at(lV, bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
+          gl.useProgram(pr.p); at(0, G.bP, 3); at(lN, G.bN, 3); at(lS, G.bS, 1); at(lV, G.bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
+          gl.uniform3fv(UL.cg, ST.g); gl.uniform3fv(UL.cs, ST.s); gl.uniform4f(UL.lt, ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(UL.ed, ST.edge); var FP = FM.pos || FM.neg;
+          gl.uniform3f(UL.n0, FM.neg[0], FM.neg[1], FM.neg[2]); gl.uniform3f(UL.n1, FM.neg[3], FM.neg[4], FM.neg[5]); gl.uniform3f(UL.p0, FP[0], FP[1], FP[2]); gl.uniform3f(UL.p1, FP[3], FP[4], FP[5]); gl.uniform2f(UL.fa, FM.neg[6], FM.pos ? 1 : 0);
           gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.signed ? 1 : 0);
-          gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, ITYPE, 0);
-          if (!BI) return;
-          gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, bA, 3); at(lO, bO, 3); at(lD, bD, 1);
+          gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.iT); gl.drawElements(gl.TRIANGLES, G.I.length, ITYPE, 0);
+          if (!G.BI) return;
+          gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, G.bA, 3); at(lO, G.bO, 3); at(lD, G.bD, 1);
           gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4fv(uC, ST.line); gl.uniform1f(uW, ST.lw || 0.5);
-          gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, ITYPE, 0);
+          gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.iB); gl.drawElements(gl.TRIANGLES, G.BI.length, ITYPE, 0);
           gl.disableVertexAttribArray(lO); gl.disableVertexAttribArray(lD);
         }
       };
@@ -192,11 +217,11 @@
     function squares(list, style) { if (!list.length) return; ctx.fillStyle = style; ctx.beginPath(); for (var i = 0; i < list.length; i += 3) ctx.rect(list[i] - list[i + 2], list[i + 1] - list[i + 2], 2 * list[i + 2], 2 * list[i + 2]); ctx.fill(); }
 
     function draw(now) {
-      var m = order[cur], d = M[m], v = view[d.kind];
-      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? (data.mesh.swing || 0.42) : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
+      var m = order[cur], d = M[m], v = view[d.kind], ME = d.mesh || data.mesh || {};   // ME: the mesh this recording type is drawn on
+      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? (ME.swing || 0.42) : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
       var ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
       var foot = W < 500 ? 96 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
-      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : d.kind === 'cortex' && data.mesh.layout === 'flat' ? 0.05 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 * (data.mesh.zoomN || 1) : 0.5 * (data.mesh.zoom || 1)) : 0.37);
+      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : d.kind === 'cortex' && ME.layout === 'flat' ? 0.05 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 * (ME.zoomN || 1) : 0.5 * (ME.zoom || 1)) : 0.37);
       var px, py, pd, pf;
       function proj(x, y, z) { var x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb; pf = 1 / (1 + 0.2 * y2); px = cx + SC * x1 * pf; py = cy - SC * z2 * pf; pd = y2; }
 
@@ -212,8 +237,8 @@
       if (d.kind === 'cortex') {
         GL.draw(d, val, ca, sa, cb, sb, cx, cy, SC);
         // names of atlas areas, where the surface faces the viewer
-        var LB = data.mesh.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length, FLAT = data.mesh.layout === 'flat';
-        var LIGHT = (data.mesh.style || {}).label === 'light';   // white names with a dark edge, for a grey surface
+        var LB = ME.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length, FLAT = ME.layout === 'flat';
+        var LIGHT = (ME.style || {}).label === 'light';   // white names with a dark edge, for a grey surface
         ctx.font = (LIGHT ? 'italic 700 ' + (W < 500 ? 11 : 13) : '700 ' + (W < 500 ? 10 : 11.5)) + 'px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
         for (i = 0; i < LB.length; i++) {
           var L = LB[i], ny1 = L.n[0] * sa + L.n[1] * ca, face = -(ny1 * cb - L.n[2] * sb); if (FLAT) face = Math.abs(face); if (face < 0.3) continue;   // the flat map has no hidden side: names from behind too
