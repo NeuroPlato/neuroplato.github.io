@@ -123,6 +123,7 @@ a.btn:hover { background: #000; }
 
 .stage { position: relative; aspect-ratio: 1 / 0.86; border-radius: 26px; border: 1px solid var(--line); background: radial-gradient(70% 70% at 50% 45%, #ffffff, #f3f4fa); overflow: hidden; box-shadow: 0 40px 90px -50px rgba(70, 60, 160, 0.45); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.stage canvas.st-gl { pointer-events: none; opacity: 0; }
 .stage.grab canvas { cursor: grabbing; }
 .stage > div, .stage > p { position: absolute; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
 .stage.ready > div, .stage.ready > p { opacity: 1; }
@@ -150,7 +151,7 @@ a.btn:hover { background: #000; }
 .st-range::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(22, 24, 44, 0.18); }
 .st-range::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); margin-top: -5px; }
 .st-range::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--ink); }
-.st-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.st-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .st-tabs button, .ex-tabs button, .tabs button { border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 7px 4px; font-size: 14px; font-weight: 700; color: var(--ink-2); transition: background 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; }
 .st-tabs button:hover, .ex-tabs button:hover, .tabs button:hover { color: var(--ink); border-color: var(--line-2); }
 .st-tabs button.on, .ex-tabs button.on, .tabs button.on { color: #fff; background: var(--c); border-color: var(--c); box-shadow: 0 8px 20px -10px var(--c); }
