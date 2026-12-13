@@ -259,26 +259,26 @@
       <p class="ex-note">Selected test images of one mouse (the best by pixel correlation). Seen images: natural textures of Du et al. 2025 (Janelia figshare, item 28797638; CC BY 4.0), in greyscale at reduced size.</p>
     </div>
 
-    <div class="mz mz-video reveal">
+    <div class="mz mz-video reveal" id="video-reconstruction">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Each group of three is one test clip of 8 s: the video the mouse saw, and what NeuroPlato and ridge regression (a linear map to pixels) reconstruct from calcium imaging of its visual cortex (Sensorium 2023, six clips of one mouse).</p>
+      <p class="mz-sub">Compare six 8-second clips from Sensorium 2023. Each group shows what one mouse saw and how NeuroPlato and Bauer et al. (2025) reconstructed it from the same calcium recordings of visual cortex.</p>
       <div class="mg-heads" aria-hidden="true">
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Ridge regression</span></div>
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Ridge regression</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
       </div>
       <div class="vid vid-wide">
-        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_trios.jpg" aria-label="Six test clips, two in a row; of each clip from left to right the video that the mouse saw, the reconstruction by NeuroPlato and the reconstruction by ridge regression, playing together.">
-          <source src="assets/video/mouse_trios.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_bauer.jpg" aria-label="Six clips, two per row. Each group plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_bauer.mp4" type="video/mp4">
         </video>
         <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="vid vid-narrow">
-        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_trios_narrow.jpg" aria-label="Six test clips, one in a row; of each clip from left to right the video that the mouse saw, the reconstruction by NeuroPlato and the reconstruction by ridge regression, playing together.">
-          <source src="assets/video/mouse_trios_narrow.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_bauer_narrow.jpg" aria-label="Six clips, one per row. Each row plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_bauer_narrow.mp4" type="video/mp4">
         </video>
         <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">Selected test clips of one mouse (the best by frame correlation of NeuroPlato). All three on one grey scale. Seen videos: Sensorium 2023, at the 64 × 36 pixels used for the benchmark, enlarged. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
+      <p class="ex-note">We reran the method of Bauer et al. with an ensemble of seven models. Its evaluation mask covers 14.2% of the frame for this mouse. All three columns show the full frame on the same grey scale. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
     </div>
   </div>
 </section>
