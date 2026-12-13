@@ -54,12 +54,26 @@
       <li style="--c: var(--meg)">MEG</li>
       <li style="--c: var(--mua)">MUA</li>
       <li style="--c: var(--lfp)">LFP</li>
+      <li style="--c: var(--spk)">Spikes</li>
       <li style="--c: var(--fmri)">fMRI</li>
+      <li style="--c: var(--cal)">Calcium imaging</li>
       <li class="sep" aria-hidden="true">|</li>
       <li class="plain">Human</li>
       <li class="plain">Macaque</li>
       <li class="plain">Mouse</li>
     </ul>
+
+    <figure class="teaser">
+      <div class="vid">
+        <video class="only-wide" muted loop playsinline preload="none" width="1680" height="620" poster="assets/video/recordings_wide.jpg" aria-label="Measured responses over time in six recording types: EEG, MEG, MUA, LFP, spikes and fMRI.">
+          <source src="assets/video/recordings_wide.mp4" type="video/mp4">
+        </video>
+        <video class="only-narrow" muted loop playsinline preload="none" width="900" height="1800" poster="assets/video/recordings_tall.jpg" aria-label="Measured responses over time in six recording types: EEG, MEG, MUA, LFP, spikes and fMRI.">
+          <source src="assets/video/recordings_tall.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>Measured responses to an image in six recording types, over time and across sensors, electrodes, units or cortex. Spikes: one natural scene (not shown) in one session of the public Allen Visual Coding Neuropixels data; firing-rate change by probe and depth, the spikes of one trial and the mean rate per area. Photographs are licence-free images of the same concepts, not the stimuli.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -69,11 +83,11 @@
     <div class="text">
       <h2>One model for image-evoked brain activity</h2>
       <p class="lead">NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings. Recordings of five neural modalities and the images that evoked them are aligned in one shared representation space, so the same model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, modalities and species.</p>
-      <p class="muted">The neural backbone is trained from scratch, jointly on human and macaque recordings, and is extended to mouse electrophysiology and calcium imaging.</p>
+      <p class="muted">The neural backbone is trained from scratch, jointly on human and macaque recordings, and is extended to mouse spikes (Neuropixels recordings) and calcium imaging.</p>
     </div>
 
     <ul class="facts">
-      <li><b>5</b><span>neural modalities</span></li>
+      <li><b>5</b><span>neural modalities in pretraining</span></li>
       <li><b>3</b><span>species</span></li>
       <li><b>12</b><span>human and macaque data sets</span></li>
       <li><b>4.4 M</b><span>trials</span></li>
@@ -108,6 +122,14 @@
         <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates reaches 96.3% on THINGS-EEG2 and 81.3% on THINGS-MEG, 21.3 and 18.8 percentage points above the strongest comparison method.</p>
         <p>For people who are absent from training, the same decoder works without labelled calibration data (25.9% on THINGS-EEG2; chance, 0.5%).</p>
       </div>
+      <figure class="clip">
+        <div class="vid">
+          <video muted loop playsinline preload="none" width="1280" height="720" poster="assets/video/decoding.jpg" aria-label="For one test image per neural modality: the recorded response, the five images retrieved first and the reconstructed image.">
+            <source src="assets/video/decoding.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>From a recorded response to the retrieved and the reconstructed image, one test image per neural modality. Photographs are licence-free images of the same concepts; reconstructions are model outputs.</figcaption>
+      </figure>
       <figure>
         <div class="fig">
           <a href="assets/fig/decoding_examples.png"><img src="assets/fig/decoding_examples.png" width="2125" height="757" alt="One test image per neural modality: recorded response, shared encoder, the five best-ranked candidate images and the reconstructed image."></a>
@@ -136,6 +158,14 @@
         <h3>From an image to the response it evokes</h3>
         <p>The model predicts the response pattern across sensors, electrodes or cortex, and its time course. With the same linear read-out, NeuroPlato scores highest on all six human and macaque data sets of a published encoding benchmark, against seven image models, and above its own image backbone in 79 of 81 comparisons across regions, sensor groups and individuals.</p>
       </div>
+      <figure class="clip">
+        <div class="vid">
+          <video muted loop playsinline preload="none" width="1280" height="720" poster="assets/video/encoding.jpg" aria-label="For one test image per neural modality: the predicted response next to the measured one, as a pattern and over time.">
+            <source src="assets/video/encoding.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>From an image to the predicted response, next to the measured one: the pattern at one latency and the time course of three sensors or areas (measured grey). Photographs are licence-free images of the same concepts.</figcaption>
+      </figure>
       <figure>
         <div class="fig">
           <a href="assets/fig/encoding_examples.png"><img src="assets/fig/encoding_examples.png" width="2125" height="582" alt="Predicted and measured responses to one test image for EEG, MEG, MUA, LFP and fMRI: pattern across sensors, electrodes or cortex, and time courses."></a>
@@ -163,7 +193,7 @@
       <div class="text">
         <span class="tag" style="--c: var(--mua)">Mouse visual cortex</span>
         <h3>Decoding seen images and videos in the mouse</h3>
-        <p>The framework extends to mouse electrophysiology and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+        <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
         <p><span class="tbf">To be filled: key numbers</span></p>
       </div>
       <figure>
@@ -283,6 +313,30 @@
 </footer>
 
 <script>
+  // Videos play only while they are on screen (and not at all when the reader asked for reduced motion: then they get controls).
+  (function () {
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var vids = document.querySelectorAll('video');
+    if (still || !('IntersectionObserver' in window)) { vids.forEach(function (v) { v.controls = true; }); }
+    else {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) { var p = e.target.play(); if (p && p.catch) p.catch(function () { e.target.controls = true; }); }
+          else e.target.pause();
+        });
+      }, { threshold: 0.25 });
+      vids.forEach(function (v) { io.observe(v); });
+    }
+    // Blocks fade in when they are reached.
+    if (!still && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('js');
+      var ro = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll('main figure, .result .text, .facts, .steps li, .cards > *').forEach(function (el) { el.classList.add('reveal'); ro.observe(el); });
+    }
+  })();
+
   // Copy the BibTeX entry.
   document.querySelectorAll('.copy').forEach(function (b) {
     b.addEventListener('click', function () {

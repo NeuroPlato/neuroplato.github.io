@@ -6,3 +6,6 @@ INTERNAL_NOTES.md
 logo_options.html
 assets/logo/neuroplato-option-*.svg
 assets/logo/neuroplato-wordmark-g2.svg
+
+# build material of the videos (scripts and copies of unpublished arrays): never in the repository
+_build/

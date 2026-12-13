@@ -14,6 +14,8 @@
   --meg: #eb6834;
   --mua: #1baf7a;
   --lfp: #9460c9;
+  --spk: #c9a012;
+  --cal: #8d8a82;
   --fmri: #3a3a38;
 
   /* tasks (same as Fig. 1) */
@@ -179,6 +181,21 @@ figure { margin: 26px 0 0; }
 figcaption { margin-top: 10px; font-size: 14px; color: var(--ink-2); max-width: var(--text-w); }
 .swipe { display: none; }
 
+/* ---------- videos ---------- */
+.vid {
+  border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 14px; overflow: hidden;
+}
+.vid video { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; }
+.vid .only-narrow { display: none; }
+figure.clip { max-width: 900px; }
+figure.teaser { margin-top: 40px; text-align: left; }
+figure.teaser figcaption { max-width: none; }
+
+/* blocks fade in when they are reached (class "js" is set by the script; without it nothing is hidden) */
+.js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+
 /* ---------- results ---------- */
 .result { padding: 44px 0 0; }
 .result:first-of-type { padding-top: 12px; }
@@ -257,6 +274,10 @@ footer p { margin-bottom: 6px; }
   .facts b { font-size: 25px; }
   .steps, .cards { grid-template-columns: 1fr; }
   .fig { padding: 12px; border-radius: 12px; }
+  .vid { padding: 8px; border-radius: 12px; }
+  .vid .only-wide { display: none; }
+  .vid .only-narrow { display: block; }
+  figure.teaser { margin-top: 30px; }
   .fig img { width: 760px; max-width: none; }
   .fig.tall img { width: 900px; }
   .chips .sep { flex-basis: 100%; height: 0; overflow: hidden; }
