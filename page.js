@@ -191,10 +191,10 @@
       if (d.kind === 'cortex') {
         GL.draw(d, val, ca, sa, cb, sb, cx, cy, SC);
         // names of atlas areas, where the surface faces the viewer
-        var LB = data.mesh.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length;
+        var LB = data.mesh.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length, FLAT = data.mesh.layout === 'flat';
         ctx.font = '700 ' + (W < 500 ? 10 : 11.5) + 'px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
         for (i = 0; i < LB.length; i++) {
-          var L = LB[i], ny1 = L.n[0] * sa + L.n[1] * ca, face = -(ny1 * cb - L.n[2] * sb); if (face < 0.3) continue;
+          var L = LB[i], ny1 = L.n[0] * sa + L.n[1] * ca, face = -(ny1 * cb - L.n[2] * sb); if (FLAT) face = Math.abs(face); if (face < 0.3) continue;   // the flat map has no hidden side: names from behind too
           proj(L.p[0], L.p[1], L.p[2]); cand.push({ t: L.t, x: px, y: py, d: pd, a: clamp((face - 0.3) / 0.15, 0, 1), hid: false });
         }
         // a name is left out when another part of the surface lies in front of it 
