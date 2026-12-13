@@ -3,6 +3,7 @@
    3. result tabs, figure zoom, counters, videos, reveal     The data files are written by _build/make_demo_data.py. */
 (function () {
   'use strict';
+  var VQ = ((document.currentScript && document.currentScript.src || '').match(/\?v=\w+/) || [''])[0];   // the version written into index.html by _build/stamp.py; passed on to the data files, so that a browser does not keep old copies
   var STILL = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -438,7 +439,7 @@
   window.NP_DATA = function (name, d) { if (waiting[name]) waiting[name](d); };
   var get = function (u, name) {
     return new Promise(function (ok, fail) {
-      var s = document.createElement('script'); waiting[name] = ok; s.src = u; s.onerror = function () { fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
+      var s = document.createElement('script'); waiting[name] = ok; s.src = u + VQ; s.onerror = function () { fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
     });
   };
   var stage = $('#stage');
