@@ -30,6 +30,8 @@ then open <http://localhost:8137/>. The page also opens without a server: double
 
 ## Editing
 
+After a change of `style.css`, `page.js` or a data file in `assets/demo/`, run `python3 _build/stamp.py`: it writes one version into the two addresses in `index.html` (`style.css?v=…`, `page.js?v=…`; `page.js` passes it on to the data files), so that a browser does not show the new page with an old style sheet.
+
 - The video, the 3-D view and the explorer run only while they are on screen (`page.js`); readers who ask for reduced motion get still pictures with controls.
 - The 3-D view cycles through the six recording types until a tab is chosen; dragging rotates it, the bar sets the time.
 - Every photograph of a stimulus is a licence-free picture of the same concept (THINGSplus, CC0), never the stimulus itself.
