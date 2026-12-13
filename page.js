@@ -196,7 +196,7 @@
       var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? (data.mesh.swing || 0.42) : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
       var ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
       var foot = W < 500 ? 96 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
-      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 * (data.mesh.zoomN || 1) : 0.5 * (data.mesh.zoom || 1)) : 0.37);
+      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : d.kind === 'cortex' && data.mesh.layout === 'flat' ? 0.05 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 * (data.mesh.zoomN || 1) : 0.5 * (data.mesh.zoom || 1)) : 0.37);
       var px, py, pd, pf;
       function proj(x, y, z) { var x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb; pf = 1 / (1 + 0.2 * y2); px = cx + SC * x1 * pf; py = cy - SC * z2 * pf; pd = y2; }
 
