@@ -23,7 +23,7 @@ then open <http://localhost:8137/>. The page also opens without a server: double
 | `assets/demo/` | data of the interactive parts: `stage.js` (positions and measured responses of the 3-D view), `explorer.js`, `pic/` (licence-free pictures of the concepts), `recon/` (reconstructions, model outputs) |
 | `assets/fig/` | figures shown on the page |
 | `assets/video/` | `encoding.mp4`, a short looping video (H.264, no sound) with a poster image |
-| `assets/demo/cortex.js` | cortex view of the hero: template cortex mesh (fsaverage) and source estimates of the EEG and MEG example responses over time. Made for this page with MNE-Python (dSPM, template anatomy); not an analysis of the paper |
+| `assets/demo/cortex.js` | cortex view of the first screen: template cortex mesh (fsaverage, open view from behind), borders and names of HCP-MMP1.0 atlas areas (Glasser et al. 2016), source estimates of the EEG and MEG example responses over time (MNE-Python, dSPM, template anatomy) and the fMRI example response on the same surface. Made for this page; not an analysis of the paper |
 | `assets/demo/mouse/`, `assets/video/mouse_video.mp4` | mouse examples: image reconstruction (Du et al. 2025, stimuli CC BY 4.0) and reconstructed videos (Sensorium 2023; reconstructions only, the original frames are not shown) |
 | `assets/logo/` | wordmark (`neuroplato-wordmark.svg`, `-dark.svg`), icon (`neuroplato-mark.svg`) and the script that draws them |
 | `.nojekyll` | serve the files as they are on GitHub Pages |

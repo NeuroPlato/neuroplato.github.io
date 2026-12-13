@@ -44,19 +44,19 @@
     var cv = $('canvas', root), ctx = cv.getContext('2d');
     var order = data.order, M = data.mods, cur = 0, phase = 0, auto = true, onScreen = false, last = 0, fade = 0, spin = 0;
     var W = 0, H = 0, DPR = 1, drag = null;
-    var view = { cortex: { yaw: 0.15, pitch: 0.2 }, cloud: { yaw: 0.5, pitch: 0.3 }, grid: { yaw: -0.25, pitch: 0.98 } };
+    var view = { cortex: { yaw: 0, pitch: 0.16 }, cloud: { yaw: 0.5, pitch: 0.3 }, grid: { yaw: -0.25, pitch: 0.98 } };
     var bk = []; for (var i = 0; i < NB; i++) bk.push([]);
     var dim = [], dim2 = [];
 
     // ---- geometry of every modality
     order.forEach(function (m) {
-      var d = M[m]; d.V = i8(d.v); d.lut = d.kind === 'cortex' ? LUT_HOT : d.signed ? LUT_SIGNED : lutFor(COL[m]); d.val = new Float32Array(d.n);
-      if (d.kind === 'cortex') { d.val4 = new Float32Array(2 * data.mesh.n4); }
+      var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? LUT_SIGNED : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
+      if (d.kind === 'cortex') { if (!d.full) d.val4 = new Float32Array(2 * data.mesh.n4); }
       else if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
       else { d.X = new Float32Array(d.xyz); d.Sh = new Float32Array(d.shell); }
     });
 
-    // ---- the cortex: a shaded mesh in WebGL on a second canvas under the first one (which keeps the pointer)
+    // ---- the cortex: a shaded mesh in WebGL on a second canvas under the first one (which keeps the pointer), with the borders of the atlas areas as lines
     var GL = null;
     if (data.mesh) (function () {
       var me = data.mesh, glc = document.createElement('canvas'); glc.className = 'st-gl'; root.insertBefore(glc, cv);
@@ -70,32 +70,61 @@
         Nn[a] += nx; Nn[a + 1] += ny; Nn[a + 2] += nz; Nn[b] += nx; Nn[b + 1] += ny; Nn[b + 2] += nz; Nn[c] += nx; Nn[c + 1] += ny; Nn[c + 2] += nz;
       }
       var sh = function (type, text) { var s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-      var pr = gl.createProgram();
-      gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec3 p,n;attribute float s,v;uniform vec4 rot,vw;uniform vec2 sz;varying vec3 vN;varying float vS,vV;' +
-        'vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
-        'void main(){vec3 q=turn(p);float f=1.0/(1.0+0.2*q.y);gl_Position=vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.45,1.0);vN=turn(n);vS=s;vV=v;}'));
-      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vN;varying float vS,vV;' +
-        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=0.5+0.45*max(dot(n,normalize(vec3(-0.55,-0.6,0.6))),0.0);' +
-        'float g=mix(0.88,0.56,smoothstep(-0.1,0.2,vS));vec3 base=vec3(g*0.975,g*0.98,g)*lit;' +
-        'vec3 hot=vV<0.64?mix(vec3(0.73,0.06,0.12),vec3(0.97,0.44,0.11),clamp((vV-0.3)/0.34,0.0,1.0)):mix(vec3(0.97,0.44,0.11),vec3(1.0,0.89,0.38),clamp((vV-0.64)/0.36,0.0,1.0));' +
-        'gl_FragColor=vec4(mix(base,hot*(0.72+0.28*lit),smoothstep(0.27,0.43,vV)*0.96),1.0);}'));
-      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
-      var buf = function (name, arr, size, usage) { var bf = gl.createBuffer(), loc = gl.getAttribLocation(pr, name); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); return bf; };
-      buf('p', P, 3); buf('n', Nn, 3); buf('s', S, 1); var vals = new Float32Array(nv), vb = buf('v', vals, 1, gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
-      gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
-      var uR = gl.getUniformLocation(pr, 'rot'), uV = gl.getUniformLocation(pr, 'vw'), uS = gl.getUniformLocation(pr, 'sz'), par = b64(me.par, Uint16Array), n4 = me.n4, n5 = nv / 2, rest = n5 - n4;
+      var prog = function (vs, fs) {
+        var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        return { p: p, rot: gl.getUniformLocation(p, 'rot'), vw: gl.getUniformLocation(p, 'vw'), sz: gl.getUniformLocation(p, 'sz') };
+      };
+      // the same projection as the 2-D drawing; "lift" brings the lines a little in front of the surface
+      var PLACE = 'uniform vec4 rot,vw;uniform vec2 sz;vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
+        'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
+      var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md;' +
+        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=0.52+0.45*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);' +
+        'float g=mix(0.9,0.6,smoothstep(-0.1,0.2,vS));vec3 base=vec3(g*0.975,g*0.98,g)*lit;vec3 col;float a;' +
+        'if(md<0.5){col=vV<0.64?mix(vec3(0.73,0.06,0.12),vec3(0.97,0.44,0.11),clamp((vV-0.3)/0.34,0.0,1.0)):mix(vec3(0.97,0.44,0.11),vec3(1.0,0.89,0.38),clamp((vV-0.64)/0.36,0.0,1.0));a=smoothstep(0.27,0.43,vV)*0.96;}' +
+        'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?mix(vec3(0.96,0.66,0.55),vec3(0.75,0.07,0.12),k):mix(vec3(0.6,0.76,0.95),vec3(0.1,0.3,0.76),k);a=smoothstep(0.07,0.16,m)*0.96;}' +
+        'gl_FragColor=vec4(mix(base,col*(0.72+0.28*lit),a),1.0);}');
+      // a border segment is a thin rectangle: each corner knows the other end (o) and its side (sd), and is moved sideways on the screen by half the line width
+      var pl = prog('attribute vec3 p,o;attribute float sd;uniform float wd;' + PLACE + 'void main(){vec4 a=place(turn(p),0.007),b=place(turn(o),0.007);vec2 d=(b.xy-a.xy)*sz;float l=length(d);' +
+        'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*wd*2.0/sz;gl_Position=a;}', 'precision mediump float;uniform vec4 col;void main(){gl_FragColor=col;}');
+      var abuf = function (arr, usage) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW); return bf; };
+      var ibuf = function (arr) { var bf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, arr, gl.STATIC_DRAW); return bf; };
+      var at = function (loc, bf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+      var vals = new Float32Array(nv), bP = abuf(P), bN = abuf(Nn), bS = abuf(S), bV = abuf(vals, gl.DYNAMIC_DRAW), iT = ibuf(I);
+      var lN = gl.getAttribLocation(pr.p, 'n'), lS = gl.getAttribLocation(pr.p, 's'), lV = gl.getAttribLocation(pr.p, 'v'), uM = gl.getUniformLocation(pr.p, 'md'), uC = gl.getUniformLocation(pl.p, 'col');
+      var BI = null, bA, bO, bD, iB, lO = gl.getAttribLocation(pl.p, 'o'), lD = gl.getAttribLocation(pl.p, 'sd'), uW = gl.getUniformLocation(pl.p, 'wd');
+      if (me.bpos) (function () {
+        var BP = b64(me.bpos, Int16Array), SG = b64(me.bseg, Uint16Array), ns = SG.length / 2; if (4 * ns > 65535) return;
+        var A = new Float32Array(12 * ns), O = new Float32Array(12 * ns), D = new Float32Array(4 * ns), X = new Uint16Array(6 * ns);
+        for (var s = 0; s < ns; s++) {
+          var e0 = 3 * SG[2 * s], e1 = 3 * SG[2 * s + 1];
+          for (var c = 0; c < 4; c++) { var from = c < 2 ? e0 : e1, to = c < 2 ? e1 : e0; for (var j = 0; j < 3; j++) { A[12 * s + 3 * c + j] = BP[from + j] / 32000; O[12 * s + 3 * c + j] = BP[to + j] / 32000; } }
+          D[4 * s] = 1; D[4 * s + 1] = -1; D[4 * s + 2] = -1; D[4 * s + 3] = 1;
+          X.set([4 * s, 4 * s + 1, 4 * s + 2, 4 * s + 1, 4 * s + 3, 4 * s + 2], 6 * s);
+        }
+        bA = abuf(A); bO = abuf(O); bD = abuf(D); iB = ibuf(X); BI = X;
+      })();
+      gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = nv / 2, rest = n5 - n4;
       GL = {
-        canvas: glc,
+        canvas: glc, pos: P,
         size: function () { glc.width = cv.width; glc.height = cv.height; gl.viewport(0, 0, glc.width, glc.height); },
-        draw: function (v4, ca, sa, cb, sb, cx, cy, SC) {
-          for (var h = 0; h < 2; h++) {                                      // ico-4 values to all vertices: the others are midpoints of two of them
-            var o = h * n5, o4 = h * n4, q = 2 * h * rest; for (var i = 0; i < n4; i++) vals[o + i] = v4[o4 + i];
-            for (i = 0; i < rest; i++) vals[o + n4 + i] = 0.5 * (v4[par[q + 2 * i]] + v4[par[q + 2 * i + 1]]);
+        draw: function (d, v, ca, sa, cb, sb, cx, cy, SC) {
+          if (d.full) vals.set(v);
+          else for (var h = 0; h < 2; h++) {                                 // ico-4 values to all vertices: the others are midpoints of two of them
+            var o = h * n5, o4 = h * n4, q = 2 * h * rest; for (var i = 0; i < n4; i++) vals[o + i] = v[o4 + i];
+            for (i = 0; i < rest; i++) vals[o + n4 + i] = 0.5 * (v[par[q + 2 * i]] + v[par[q + 2 * i + 1]]);
           }
-          gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
-          gl.uniform4f(uR, ca, sa, cb, sb); gl.uniform4f(uV, cx, cy, SC, 0); gl.uniform2f(uS, W, H);
-          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.useProgram(pr.p); at(0, bP, 3); at(lN, bN, 3); at(lS, bS, 1); at(lV, bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
+          gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.signed ? 1 : 0);
+          gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+          if (!BI) return;
+          gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, bA, 3); at(lO, bO, 3); at(lD, bD, 1);
+          gl.uniform4f(pl.rot, ca, sa, cb, sb); gl.uniform4f(pl.vw, cx, cy, SC, 0); gl.uniform2f(pl.sz, W, H); gl.uniform4f(uC, 0.1, 0.11, 0.18, 0.5); gl.uniform1f(uW, 0.5);
+          gl.enable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iB); gl.drawElements(gl.TRIANGLES, BI.length, gl.UNSIGNED_SHORT, 0);
+          gl.disableVertexAttribArray(lO); gl.disableVertexAttribArray(lD);
         }
       };
     })();
@@ -110,7 +139,7 @@
     function go(k) {
       cur = (k + order.length) % order.length; phase = 0; fade = 0; var m = order[cur], d = M[m];
       $$('button', tabs).forEach(function (b, j) { b.classList.toggle('on', j === cur); b.setAttribute('aria-selected', j === cur); });
-      nLab.textContent = d.name; nLab.style.color = COL[m]; sLab.textContent = d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
+      nLab.textContent = d.name; nLab.style.color = COL[m]; sLab.textContent = d.sub || d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
       if (d.image) { stim.src = 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
       bar.style.background = 'linear-gradient(90deg,' + d.lut[0] + ',' + d.lut[(NB - 1) >> 1] + ',' + d.lut[NB - 1] + ')';
@@ -139,15 +168,15 @@
 
     function draw(now) {
       var m = order[cur], d = M[m], v = view[d.kind];
-      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? 0.75 : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
+      var yaw = v.yaw + (STILL || drag ? 0 : (d.kind === 'grid' ? 0.3 : d.kind === 'cortex' ? 0.42 : 0.55) * Math.sin(spin * 0.32)), pitch = v.pitch;
       var ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
       var foot = W < 500 ? 96 : 84, free = H - foot;                    // the tabs and the time bar cover the lower edge
-      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.06 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? 0.4 : d.kind === 'cortex' ? (W < 500 ? 0.37 : 0.43) : 0.37);
+      var cx = W / 2, cy = free * 0.5 + H * (d.kind === 'grid' ? 0.085 : d.kind === 'cortex' && W < 500 ? 0.075 : 0.025), SC = Math.min(W, free * 1.22) * (d.kind === 'grid' ? (W < 500 ? 0.37 : 0.345) : d.kind === 'cortex' ? (W < 500 ? 0.37 : 0.5) : 0.37);
       var px, py, pd, pf;
       function proj(x, y, z) { var x1 = x * ca - y * sa, y1 = x * sa + y * ca, y2 = y1 * cb - z * sb, z2 = y1 * sb + z * cb; pf = 1 / (1 + 0.2 * y2); px = cx + SC * x1 * pf; py = cy - SC * z2 * pf; pd = y2; }
 
       // values of this frame
-      var val = d.kind === 'cortex' ? d.val4 : d.val, n = val.length, V = d.V, i, b;
+      var val = d.val4 || d.val, n = val.length, V = d.V, i, b;
       if (d.T > 1) { var f = phase * (d.T - 1), f0 = Math.floor(f), f1 = Math.min(f0 + 1, d.T - 1), a = f - f0; for (i = 0; i < n; i++) val[i] = (V[f0 * n + i] * (1 - a) + V[f1 * n + i] * a) / 127; }
       else { var gain = ease(phase * 2.4); for (i = 0; i < n; i++) val[i] = V[i] / 127 * gain; }
 
@@ -155,7 +184,26 @@
       for (b = 0; b < NB; b++) bk[b].length = 0; dim.length = 0; dim2.length = 0;
       if (GL) { GL.canvas.style.opacity = d.kind === 'cortex' ? ease(fade) : 0; }
 
-      if (d.kind === 'cortex') { GL.draw(val, ca, sa, cb, sb, cx, cy, SC); }
+      if (d.kind === 'cortex') {
+        GL.draw(d, val, ca, sa, cb, sb, cx, cy, SC);
+        // names of atlas areas, where the surface faces the viewer
+        var LB = data.mesh.labels || [], put = [], cand = [], MP = GL.pos, nP = MP.length;
+        ctx.font = '700 ' + (W < 500 ? 10 : 11.5) + 'px Arial, Helvetica, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+        for (i = 0; i < LB.length; i++) {
+          var L = LB[i], ny1 = L.n[0] * sa + L.n[1] * ca, face = -(ny1 * cb - L.n[2] * sb); if (face < 0.3) continue;
+          proj(L.p[0], L.p[1], L.p[2]); cand.push({ t: L.t, x: px, y: py, d: pd, a: clamp((face - 0.3) / 0.15, 0, 1), hid: false });
+        }
+        // a name is left out when another part of the surface lies in front of it 
+        for (i = 0; i < nP && cand.length; i += 3) {
+          proj(MP[i], MP[i + 1], MP[i + 2]);
+          for (b = 0; b < cand.length; b++) { var C = cand[b]; if (pd < C.d - 0.09 && Math.abs(px - C.x) < 6 && Math.abs(py - C.y) < 6) C.hid = true; }
+        }
+        for (i = 0; i < cand.length; i++) {
+          var C2 = cand[i], hit = C2.hid; for (b = 0; b < put.length && !hit; b += 2) if (Math.abs(put[b] - C2.x) < 24 && Math.abs(put[b + 1] - C2.y) < 12) hit = true;
+          if (hit) continue; put.push(C2.x, C2.y);
+          ctx.globalAlpha = ease(fade) * C2.a; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.strokeText(C2.t, C2.x, C2.y); ctx.fillStyle = 'rgba(18,20,32,0.95)'; ctx.fillText(C2.t, C2.x, C2.y);
+        }
+      }
       else if (d.kind === 'grid') {
         var XY = d.XY, hgt = d.signed ? 0.34 : 0.5, rr = SC * (n > 600 ? 0.0085 : 0.011);
         ctx.lineWidth = Math.max(1, rr * 0.9);
@@ -342,7 +390,7 @@
   if (stage) Promise.all([get('assets/demo/stage.js', 'stage'), get('assets/demo/cortex.js', 'cortex').catch(function () { return null; })]).then(function (r) {
     var d = r[0], c = r[1], ok = false;
     try { ok = !!document.createElement('canvas').getContext('webgl'); } catch (e) { ok = false; }
-    if (c && ok) { d.mesh = c.mesh; c.order.forEach(function (m) { d.mods[m] = c.mods[m]; }); d.order = c.order.concat(d.order); }   // EEG and MEG on the cortex come first; without WebGL they are left out
+    if (c && ok) { d.mesh = c.mesh; c.order.forEach(function (m) { d.mods[m] = c.mods[m]; }); d.order = c.order.concat(d.order.filter(function (m) { return c.order.indexOf(m) < 0; })); }   // human recordings on the cortex come first; without WebGL, EEG and MEG are left out and fMRI is drawn as voxels
     Stage(stage, d); stage.classList.add('ready');
   }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
   var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.js', 'mouse').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
