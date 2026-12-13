@@ -221,9 +221,10 @@ svg {{ display: block; }}
 def apply():
     idx = PAGE / "index.html"
     t = idx.read_text()
-    inner, box, d = proposal(CHOICE, "_hero")
+    key = "Adark" if CHOICE == "A" else CHOICE          # the page is dark: the wordmark for dark backgrounds
+    inner, box, d = proposal(key, "_hero")
     hero = svg(inner, box, d, 'role="img" aria-label="NeuroPlato"')
-    inner, box, d = proposal(CHOICE, "_nav")
+    inner, box, d = proposal(key, "_nav")
     nav = svg(inner, box, d, 'role="img" aria-label="NeuroPlato"')
     for name, frag in (("wordmark", hero), ("brand", nav)):
         pat = re.compile(rf"(<!-- {name}:start -->).*?(<!-- {name}:end -->)", re.S)
