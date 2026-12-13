@@ -1,6 +1,6 @@
 /* NeuroPlato project page — interactive parts. Plain JavaScript, no library.
    1. the 3-D view of the hero (assets/demo/stage.js)      2. the wall of reconstructions and the decoding explorer (assets/demo/explorer.js)
-   3. result tabs, figure zoom, counters, videos, reveal     The data files are written by _build/make_demo_data.py. */
+   3. encoding comparisons, result tabs, figure zoom, counters, videos, reveal. */
 (function () {
   'use strict';
   var VQ = ((document.currentScript && document.currentScript.src || '').match(/\?v=\w+/) || [''])[0];   // the version written into index.html by _build/stamp.py; passed on to the data files, so that a browser does not keep old copies
@@ -79,10 +79,11 @@
       // the same projection as the 2-D drawing; "lift" brings the lines a little in front of the surface
       var PLACE = 'uniform vec4 rot,vw;uniform vec2 sz;vec3 turn(vec3 q){float x1=q.x*rot.x-q.y*rot.y,y1=q.x*rot.y+q.y*rot.x;return vec3(x1,y1*rot.z-q.z*rot.w,y1*rot.w+q.z*rot.z);}' +
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
+      // Keep the fractional power defined when a flat surface normal rounds slightly past 1.
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
         'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md,fl;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
         'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
-        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(1.0-abs(n.y),2.5);' +
+        'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(max(0.,1.0-abs(n.y)),2.5);' +
         'float fold=smoothstep(ed.x,ed.y,vS);vec3 base=mix(cg,cs,fold)*lit;vec3 col;float a;' +
         'if(md>1.5){col=hot(clamp((vV-fl)/(1.0-fl),0.0,1.0))*(1.0-0.2*fold);a=0.88*smoothstep(0.0,fl,vV);}' +   // values start at fl; below it: no measurement at this point
         'else if(md<0.5){col=hot(clamp(vV,0.0,1.0))*(1.0-0.2*fold);a=0.88;}' +   // no threshold: every value is coloured; sulci a little darker, so that the folds stay visible
@@ -442,6 +443,313 @@
       var s = document.createElement('script'); waiting[name] = ok; s.src = u + VQ; s.onerror = function () { fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
     });
   };
+  // Encoding. Each test example has one pair of aligned maps, or two sequences
+  // of sensor values and three paired traces. No measurements are inferred here.
+  function Encoding(box) {
+    const ui = $('.en-lab', box), q = s => $(s, ui), all = s => $$(s, ui);
+    const folder = 'assets/demo/encoding/', cache = {}, loaded = new Set();
+    const tabs = all('[data-mod]'), views = all('[data-view]'), maps = q('.en-maps');
+    const meas = q('.en-meas img'), pred = q('.en-pred img'), photos = q('.en-examples');
+    const wipe = q('.en-wipe'), zoom = q('.en-zoom'), shared = q('.en-match input');
+    const sides = all('[data-side]');
+    const slider = q('.en-slider'), play = q('.en-play'), chart = q('.en-traces canvas');
+    const titles = {nsd:'Human · NSD', tfmri:'Human · THINGS-fMRI', eeg:'Human · THINGS-EEG2', meg:'Human · THINGS-MEG', mua:'Macaque · TVSD', lfp:'Macaque · TVSD'};
+    const accents = {nsd:'#b2411d', tfmri:'#b2411d', eeg:'#216bc7', meg:'#d15219', mua:'#068c64', lfp:'#8044bb'};
+    let current, data, item, index, seek = 0, mode = 'swipe', focus = false, visible = false;
+    let started = false, sweep = 0, touched = false, playing = false, timer = 0, tick = 0;
+    let paintSpatial, fields, plot, request = 0;
+    function pressed(node, yes) { node.setAttribute('aria-pressed', String(yes)); }
+    function src(n) { return folder + n + VQ; }
+    function imageReady(url) {
+      if (loaded.has(url)) return Promise.resolve();
+      const img = new Image();
+      return new Promise((resolve,reject) => {
+        img.onload = () => { loaded.add(url); resolve(); };
+        img.onerror = () => reject(new Error('Could not load ' + url));
+        img.src = url;
+      });
+    }
+    function split(x) {
+      wipe.value = Math.round(x);
+      sides.forEach(b => {
+        if (!b.disabled) pressed(b, x === +b.dataset.side);
+      });
+      maps.style.setProperty('--split', x.toFixed(2) + '%');
+      maps.classList.toggle('is-full', x===0 || x===100);
+      wipe.setAttribute('aria-valuetext', Math.round(x) + '% prediction, ' + (100 - Math.round(x)) + '% measured');
+    }
+    function stopSweep() { touched = true; cancelAnimationFrame(sweep); }
+    wipe.onfocus=stopSweep;
+    function introduce() {
+      if (touched || STILL || !visible || !item || current !== 'nsd' || mode !== 'swipe') return;
+      const begin = performance.now();
+      function move(t) {
+        if (!visible || touched) return;
+        const a = clamp((t-begin)/5000,0,1);
+        // Only the dividing line moves. An fMRI response is one pattern, not a time series.
+        split(a < .54 ? 100*ease((a-.08)/.46) : 100-50*ease((a-.62)/.38));
+        if (a < 1) sweep = requestAnimationFrame(move); else touched = true;
+      }
+      cancelAnimationFrame(sweep); split(0); sweep = requestAnimationFrame(move);
+    }
+    function labels() {
+      if (!data || data.t) return;
+      const w = q('.en-plane').clientWidth, scale = focus ? 1.8 : 1;
+      const size = w < 520 ? 10 : 12, chosen = [];
+      for (const [text,x,y] of data.labels) {
+        const px = x / data.w, py = y / data.h;
+        const nx = .5 + (px-.5)*scale, ny = .5 + (py-.5-(focus ? .11 : 0))*scale;
+        if (nx < .055 || nx > .945 || ny < .055 || ny > .945) continue;
+        if (chosen.some(a => Math.abs(px-a.px)*w*scale < size*(a.text.length+text.length)*.34+4 && Math.abs(py-a.py)*w*scale*data.h/data.w < size+3)) continue;
+        chosen.push({text,px,py});
+      }
+      for (const l of all('.en-roi')) {
+        l.replaceChildren(); l.style.setProperty('--label-size',(size/scale)+'px');
+        if (w*scale < 400) continue;
+        for (const {text,px,py} of chosen) {
+          const b = el('b'); b.textContent=text; b.style.left=px*100+'%'; b.style.top=py*100+'%'; l.appendChild(b);
+        }
+      }
+    }
+    function describe() {
+      const paired = mode === 'pair', nsd = current === 'nsd';
+      const note = $('.en-note',box);
+      $('.en-credit',box).hidden = !nsd;
+      if (data.t) {
+        q('.en-help').innerHTML = '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
+      } else {
+        const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
+        const scope = !nsd ? 'Both maps show the same participant’s visual cortex.' : shared.checked ?
+          'Both maps show only the area with reliable measurements and model predictions.' :
+          'The recording covers the whole brain. NeuroPlato predicts the visual areas sampled by the benchmark.';
+        q('.en-help').innerHTML = action + scope + ' Grey marks missing or unreliable data.';
+      }
+      note.textContent = nsd ?
+        'NSD participant 1, scene 51988. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
+        'Selected test examples. THINGSplus CC0 photographs illustrate the concepts of the original stimuli. ' + (data.t ?
+          'Pearson r compares predictions and recordings across reliable channel–time pairs.' :
+          'THINGS-fMRI participant 1. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
+    }
+    function setMode(view) {
+      mode = view; ui.classList.toggle('is-pair',mode==='pair' && !data.t);
+      views.forEach(b=>pressed(b,b.dataset.view===mode));
+      ui.classList.toggle('is-zoom',focus && !data.t); pressed(zoom,focus);
+      sides.forEach(b=>{
+        b.disabled = !!data.t || mode==='pair';
+        if (b.disabled) {
+          b.removeAttribute('aria-pressed');
+          b.removeAttribute('title');
+        } else {
+          b.title = 'Show the full ' + (+b.dataset.side ? 'prediction' : 'recording');
+          pressed(b, +wipe.value === +b.dataset.side);
+        }
+      });
+      describe(); labels();
+    }
+    function stopPlayback() {
+      playing = false; cancelAnimationFrame(timer);
+      play.setAttribute('aria-label','Play response');
+      play.innerHTML='<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>';
+    }
+    function run() {
+      if (!visible || !data || !data.t || !playing || document.hidden) return;
+      cancelAnimationFrame(timer); tick=performance.now();
+      function frame(now) {
+        if (!visible || !playing || document.hidden) return;
+        if (now-tick > 5400/data.t.length) { tick=now; draw((seek+1)%data.t.length); }
+        timer=requestAnimationFrame(frame);
+      }
+      timer=requestAnimationFrame(frame);
+    }
+    function startPlayback() {
+      playing=true; play.setAttribute('aria-label','Pause response');
+      play.innerHTML='<svg viewBox="0 0 20 20"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg>';
+      run();
+    }
+    function draw(k) {
+      seek = k; slider.value = k;
+      const text = data.t[k]+' ms'; q('.en-clock').textContent=text; slider.setAttribute('aria-valuetext',text);
+      paintSpatial(fields,k);
+      drawTrace();
+    }
+    function drawTrace() {
+      const w=chart.clientWidth, h=chart.clientHeight;
+      if (!w || !h) return;
+      const dp=Math.min(window.devicePixelRatio||1,2), ctx=chart.getContext('2d');
+      if (chart.width!==Math.round(w*dp) || chart.height!==Math.round(h*dp)) {
+        chart.width=Math.round(w*dp);chart.height=Math.round(h*dp);
+      }
+      ctx.setTransform(dp,0,0,dp,0,0);ctx.clearRect(0,0,w,h);
+      const x0=55, span=w-x0-7, x=i=>x0+i*span/(data.t.length-1), rh=h/3;
+      plot={x0,span};
+      ctx.font='600 11px Arial'; ctx.textBaseline='middle';
+      ctx.lineCap='round';ctx.lineJoin='round';
+      data.traces.forEach((nm,row)=>{
+        const mid=(row+.5)*rh, m=item.measTrace[row], p=item.predTrace[row];
+        const unit=.42*rh/Math.max(...m.map(Math.abs),...p.map(Math.abs),1e-9);
+        ctx.fillStyle='#494c5b';ctx.fillText(nm,2,mid);
+        ctx.beginPath();ctx.moveTo(x0,mid);ctx.lineTo(x(data.t.length-1),mid);ctx.strokeStyle='#dedfe7';ctx.lineWidth=1;ctx.stroke();
+        [m,p].forEach((values,j)=>{
+          ctx.beginPath(); values.forEach((y,i)=>ctx.lineTo(x(i),mid-y*unit));
+          ctx.strokeStyle=j?accents[current]:'#858997';ctx.lineWidth=2;ctx.stroke();
+          ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(x(seek),mid-values[seek]*unit,3.8,0,2*Math.PI);ctx.fill();
+          ctx.strokeStyle='white';ctx.lineWidth=1;ctx.stroke();
+        });
+      });
+      ctx.strokeStyle=accents[current];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(seek),2);ctx.lineTo(x(seek),h-2);ctx.stroke();
+    }
+    // Project the complete set of measured and predicted channel values into the same geometry.
+    function spaceRenderer(d) {
+      const cv=all('.en-space canvas'), n=d.xy.length;
+      const stops=[[19,55,124],[46,126,187],[143,202,225],[247,247,246],[249,166,126],[200,48,53],[109,4,36]];
+      const lut=Array.from({length:255},(_,i)=>{
+        const f=i/254*6, l=Math.min(5,Math.floor(f));
+        return mix(stops[l],stops[l+1],f-l).map(Math.round);
+      });
+      const css=lut.map(rgb), sz=94, buf=el('canvas'); buf.width=buf.height=sz;
+      const b=buf.getContext('2d'), im=b.createImageData(sz,sz), pix=im.data;
+      const weights=[];
+      if (!d.array) {
+        // Same azimuthal projection and Gaussian interpolation as the manuscript's maps.
+        for (let y=0;y<sz;y++) for (let x=0;x<sz;x++) {
+          const u=x/(sz-1),v=y/(sz-1); if ((u-.5)**2+(v-.5)**2>.265) continue;
+          const a=[], off=4*(y*sz+x); let sum=0;
+          for (let i=0;i<n;i++) {
+            const dist=(d.xy[i][0]-u)**2+(d.xy[i][1]-v)**2;
+            const w=Math.exp(-dist*62.72); if (w<1e-5) continue;
+            a.push(i,w);sum+=w;
+          }
+          weights.push([off,a,sum]);
+        }
+      }
+      return (signals,k) => {
+        cv.forEach((c,j)=>{
+          const ctx=c.getContext('2d'), val=signals[j], s=k*n;
+          ctx.clearRect(0,0,460,460);
+          if (d.array) {
+            d.xy.forEach(([x,y],i)=>{
+              ctx.fillStyle=css[127+val[i+s]];ctx.fillRect(12+x*424,12+y*424,11.8,11.8);
+            });
+          } else {
+            for (const [off,a,sum] of weights) {
+              let v=0;
+              for (let t=0;t<a.length;t+=2) v+=val[a[t]+s]*a[t+1];
+              const col=lut[127+Math.round(v/sum)];
+              pix[off]=col[0];pix[off+1]=col[1];pix[off+2]=col[2];pix[off+3]=255;
+            }
+            b.putImageData(im,0,0);
+            ctx.strokeStyle='#535563';ctx.lineWidth=3.5;ctx.lineJoin='round';
+            ctx.beginPath();ctx.moveTo(202,42);ctx.lineTo(230,14);ctx.lineTo(258,42);ctx.stroke();
+            for(const side of [-1,1]) {
+              ctx.beginPath();ctx.ellipse(230+side*198,240,19,44,0,0,Math.PI*2);ctx.stroke();
+            }
+            ctx.beginPath();ctx.arc(230,240,201,0,Math.PI*2);
+            ctx.save();ctx.clip();ctx.drawImage(buf,29,39,402,402);
+            d.xy.forEach(([x,y],i)=>{
+              const hot=d.channels.includes(i);
+              ctx.beginPath();ctx.arc(29+402*x,39+402*y,hot?6:2.3,0,2*Math.PI);
+              ctx.fillStyle=hot?'#161722':'#16172260';ctx.fill();
+              if(hot){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();}
+            });
+            ctx.restore();ctx.beginPath();ctx.arc(230,240,201,0,Math.PI*2);ctx.stroke();
+          }
+        });
+      };
+    }
+    async function choose(key, num) {
+      const id=++request, keepSplit=key==='nsd' && key===current;
+      try {
+        if (!cache[key]) cache[key]=get(folder+key+'.js','enc-'+key);
+        const d=await cache[key], it=d.items[num];
+        const urls=[src(it.pic)];
+        if (!d.t) urls.push(src(it.pred),src(shared.checked&&it.matched?it.matched:it.meas));
+        await Promise.all(urls.map(imageReady));
+        if (request!==id) return;
+        stopPlayback();
+        const changed=key!==current;
+        current=key;data=d;item=it;index=num;
+        ui.hidden=false;$('.en-fallback',box).hidden=true;
+        ui.classList.toggle('is-time',!!d.t);ui.style.setProperty('--accent',accents[key]);
+        tabs.forEach(b=>pressed(b,b.dataset.mod===key));
+        q('.en-stim img').src=urls[0];q('.en-stim img').alt=it.name+(key==='nsd'?' · NSD scene 51988':' · concept example');
+        q('.en-input').textContent=key==='nsd'?'Stimulus':'Concept';
+        q('.en-name').textContent=it.name;q('.en-set').textContent=titles[key];
+        q('.en-score b').textContent='r = '+it.r.toFixed(3);
+        if (changed) {
+          photos.replaceChildren();photos.hidden=d.items.length<2;
+          d.items.forEach((x,i)=>{
+            const b=el('button'),p=el('img');b.type='button';p.src=src(x.pic);p.alt=x.name;p.width=p.height=80;
+            b.title=x.name;b.appendChild(p);photos.appendChild(b);b.onclick=()=>choose(key,i);
+          });
+        }
+        all('.en-examples button').forEach((b,i)=>pressed(b,i===index));
+        q('.en-compare').hidden=!!d.t; q('.en-view').hidden=!!d.t;
+        q('.en-time').hidden=!d.t;q('.en-match').hidden=key!=='nsd';
+        if (d.t) {
+          if (changed) paintSpatial=spaceRenderer(d);
+          fields=[i8(it.pred),i8(it.meas)];
+          slider.max=d.t.length-1;
+          q('.en-end').textContent=d.t[d.t.length-1]+' ms';
+          draw(d.start);if(!STILL)startPlayback();
+        } else {
+          pred.src=urls[1];meas.src=urls[2];if(!keepSplit)split(50);
+          pred.alt=titles[key]+' · predicted response to '+it.name;
+          meas.alt=titles[key]+' · measured response to '+it.name;
+          introduce();
+        }
+        setMode(mode);
+        if(!STILL && ui.animate && !keepSplit) q('.en-display').animate([{opacity:.4},{opacity:1}],{duration:270});
+      } catch(err) {
+        console.error(err);delete cache[key];
+        if (key==='nsd' && id===request) shared.checked=meas.src.includes('_matched');
+        if (!current || id!==request) return;
+        q('.en-help').textContent='This example could not load. Select it again to retry.';
+      }
+    }
+    tabs.forEach(b=>b.onclick=()=>{stopSweep();choose(b.dataset.mod,0);});
+    views.forEach(b=>b.onclick=()=>{stopSweep();split(50);setMode(b.dataset.view);});
+    zoom.onclick=()=>{stopSweep();focus=!focus;setMode(mode);};
+    shared.onchange=()=>{stopSweep();choose('nsd',0);};
+    wipe.oninput=()=>{stopSweep();split(+wipe.value);};
+    sides.forEach(b=>b.onclick=()=>{
+      stopSweep();
+      split(+wipe.value===+b.dataset.side ? 50 : +b.dataset.side);
+    });
+    function slide(e) {
+      const bounds=maps.getBoundingClientRect();
+      split(100 * clamp((e.clientX-bounds.left)/bounds.width,0,1));
+    }
+    wipe.onpointerdown=e=>{
+      if (!e.isPrimary || e.button!==0) return;
+      e.preventDefault();stopSweep();wipe.focus({preventScroll:true});
+      wipe.setPointerCapture(e.pointerId);slide(e);
+    };
+    wipe.onpointermove=e=>{if(wipe.hasPointerCapture(e.pointerId))slide(e);};
+    play.onclick=()=>playing?stopPlayback():startPlayback();
+    slider.oninput=()=>{stopPlayback();draw(+slider.value);};
+    function scrub(e) {
+      const x=e.clientX-chart.getBoundingClientRect().left;
+      stopPlayback();draw(Math.round(clamp((x-plot.x0)/plot.span,0,1)*(data.t.length-1)));
+    }
+    chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);scrub(e);};
+    chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))scrub(e);};
+    function resize() { if (data) data.t?drawTrace():labels(); }
+    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(q('.en-display'));
+    else window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',run);
+    function load() { if (!started) {started=true;choose('nsd',0);} }
+    if ('IntersectionObserver' in window) {
+      const lazy=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){load();lazy.disconnect();}},{rootMargin:'700px'});
+      lazy.observe(box);
+      new IntersectionObserver(entries=>{
+        visible=entries[0].isIntersecting;
+        if (visible) { load();run();introduce(); }
+        else {cancelAnimationFrame(timer);cancelAnimationFrame(sweep);}
+      },{threshold:.2}).observe(box);
+    } else {visible=true;load();}
+  }
+  if ($('#encoding-demo')) Encoding($('#encoding-demo'));
+
   var stage = $('#stage');
   if (stage) Promise.all([get('assets/demo/stage.js', 'stage'), get('assets/demo/cortex.js', 'cortex').catch(function () { return null; })]).then(function (r) {
     var d = r[0], c = r[1], ok = false;

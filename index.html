@@ -9,7 +9,7 @@
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
-<link rel="stylesheet" href="style.css?v=777724ff">
+<link rel="stylesheet" href="style.css?v=dc0a5f27">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -64,7 +64,7 @@
   </div>
   <p class="st-wait">Loading the recordings…</p>
 </div>
-  <p class="hero-note">Measured responses to one image. EEG and MEG: magnitude of the source estimate over time on the flattened cortex of a template (dSPM; fsaverage anatomy, not the participant's own; flat map of pycortex, Gao et al. 2015); grey cortex: sources whose time course does not repeat between halves of the presentations of the image (split-half reliability below 10 %); white outlines and names of visual regions of the HCP-MMP1.0 atlas (Glasser et al. 2016). fMRI: voxel responses of the whole brain to one natural scene on the participant's own flattened cortex (mean of three presentations); black where the response is at or below the voxel's mean over the scenes of the same scan sessions; grey cortex: voxels whose responses do not repeat across presentations (noise ceiling of the data set below 10 %) (one participant of the Natural Scenes Dataset, Allen et al. 2022; the scene is not shown); the outlined regions were measured in this participant by the retinotopy and category-localizer experiments of that data set. MUA and LFP: every electrode of a macaque; Spikes: every unit of a mouse in one session of the Allen Visual Coding Neuropixels data. Photographs are licence-free pictures of the same concepts, not the stimuli.</p>
+  <p class="hero-note">Measured responses to one image. EEG and MEG: magnitude of the source estimate over time on the flattened cortex of a template (dSPM; fsaverage anatomy, not the participant's own; flat map of pycortex, Gao et al. 2015); grey cortex: sources whose time course does not repeat between halves of the presentations of the image (split-half reliability below 10 %); white outlines and names of visual regions of the HCP-MMP1.0 atlas (Glasser et al. 2016). fMRI: voxel responses of the whole brain to one natural scene on the participant's own flattened cortex (mean of three presentations); black where the response is at or below the voxel's mean over the scenes of the same scan sessions; grey cortex: voxels whose responses do not repeat across presentations (noise ceiling of the data set below 10 %) (one participant of the Natural Scenes Dataset, Allen et al. 2022, with the scene shown in the <a href="#encoding-demo">encoding comparison</a>); the outlined regions were measured in this participant by the retinotopy and category-localizer experiments of that data set. MUA and LFP: every electrode of a macaque; Spikes: every unit of a mouse in one session of the Allen Visual Coding Neuropixels data. The other photographs in this view illustrate the stimulus concepts.</p>
 </section>
 
 <!-- ================================================================ summary -->
@@ -188,7 +188,7 @@
       <div>
         <p class="kicker">Encoding</p>
         <h2>From an image to the response it evokes</h2>
-        <p>The model predicts the response pattern across sensors, electrodes or cortex, and its time course. With the same linear read-out, NeuroPlato scores highest on all six human and macaque data sets of a published encoding benchmark, against seven image models.</p>
+        <p>Compare the response NeuroPlato predicts for an image with the activity recorded as the participant viewed it. With the same linear readout, NeuroPlato outperforms seven image models on all six human and macaque datasets in a published encoding benchmark.</p>
       </div>
       <ul class="stats reveal">
         <li><b>6 <i>of</i> 6</b><span>data sets of the benchmark with the highest score</span></li>
@@ -196,13 +196,62 @@
       </ul>
     </div>
 
-    <figure class="screen reveal">
-      <div class="vid">
-        <video muted loop playsinline preload="none" width="1280" height="720" poster="assets/video/encoding.jpg" aria-label="For one test image per neural modality: the predicted response next to the measured one, as a pattern and over time.">
-          <source src="assets/video/encoding.mp4" type="video/mp4">
-        </video>
+    <figure class="screen reveal" id="encoding-demo">
+      <div class="en-lab" hidden>
+        <div class="en-tools">
+          <div class="en-tabs" role="group" aria-label="Recording">
+            <button data-mod="nsd" aria-pressed="true">NSD-fMRI</button>
+            <button data-mod="tfmri" aria-pressed="false">T-fMRI</button>
+            <button data-mod="eeg" aria-pressed="false">EEG</button>
+            <button data-mod="meg" aria-pressed="false">MEG</button>
+            <button data-mod="mua" aria-pressed="false">MUA</button>
+            <button data-mod="lfp" aria-pressed="false">LFP</button>
+          </div>
+          <div class="en-view" role="group" aria-label="Flat map comparison">
+            <button data-view="swipe" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M10 2v16M6 7l-3 3 3 3m8-6 3 3-3 3"/></svg>Swipe</button>
+            <button data-view="pair" aria-pressed="false"><svg viewBox="0 0 20 20"><rect x="2" y="4" width="6.3" height="12" rx="1.5"/><rect x="11.7" y="4" width="6.3" height="12" rx="1.5"/></svg>Pair</button>
+          </div>
+        </div>
+        <div class="en-body">
+          <div class="en-side">
+            <div class="en-stim"><img width="380" height="380" alt=""></div>
+            <div class="en-desc"><span class="en-input"></span><strong class="en-name"></strong><small class="en-set"></small></div>
+            <div class="en-examples" role="group" aria-label="Choose an example"></div>
+            <div class="en-score"><span>Pattern correlation</span><b></b></div>
+          </div>
+          <div class="en-display">
+            <div class="en-head"><button type="button" data-side="100">NeuroPlato</button><button type="button" data-side="0">Measured</button></div>
+            <div class="en-compare">
+              <div class="en-maps">
+                <div class="en-plane en-pred"><span class="en-plane-title">NeuroPlato</span><div class="en-inner"><img alt="NeuroPlato prediction"><div class="en-roi" aria-hidden="true"></div></div></div>
+                <div class="en-plane en-meas"><span class="en-plane-title">Measured</span><div class="en-inner"><img alt="Measured response"><div class="en-roi" aria-hidden="true"></div></div></div>
+                <div class="en-cut" aria-hidden="true"><i><svg viewBox="0 0 20 20"><path d="M7 6l-4 4 4 4m6-8 4 4-4 4"/></svg></i></div>
+                <input class="en-wipe" type="range" min="0" max="100" value="50" aria-label="Reveal prediction from the left">
+              </div>
+              <div class="en-options">
+                <div class="en-scale">≤ mean <i></i> high</div>
+                <button class="en-zoom" aria-pressed="false"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4M6 8.5h5m-2.5-2.5v5"/></svg>Visual cortex</button>
+                <label class="en-match"><input type="checkbox">Shared coverage</label>
+              </div>
+            </div>
+            <div class="en-time" hidden>
+              <div class="en-space"><canvas width="460" height="460" aria-label="Predicted spatial pattern"></canvas><canvas width="460" height="460" aria-label="Measured spatial pattern"></canvas></div>
+              <div class="en-traces"><canvas role="img" aria-label="Predicted and measured time courses"></canvas></div>
+              <div class="en-controls">
+                <button type="button" class="en-play" aria-label="Play response"></button>
+                <output class="en-clock"></output>
+                <input class="en-slider" type="range" min="0" step="1" value="0" aria-label="Time after image onset">
+                <span class="en-end"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="en-help" aria-live="polite"></div>
       </div>
-      <figcaption>From an image to the predicted response, next to the measured one: the pattern at one latency and the time course of three sensors or areas (measured grey). Photographs are licence-free pictures of the same concepts. <a class="zoom" href="assets/fig/encoding_examples.png">Open the figure of the paper</a></figcaption>
+      <div class="en-fallback">
+        <div class="vid"><video muted loop playsinline controls preload="none" width="1280" height="720" poster="assets/video/encoding.jpg" aria-label="NeuroPlato predictions and measured responses in five recording types."><source src="assets/video/encoding.mp4" type="video/mp4"></video></div>
+      </div>
+      <figcaption><span class="en-note">Selected test examples. THINGSplus photographs illustrate the concepts of the stimuli.</span> <span class="en-credit tbf" hidden>Confirm the COCO image credit before publication.</span> <a class="zoom" href="assets/fig/encoding_examples.png">View the paper figure</a></figcaption>
     </figure>
   </div>
 </section>
@@ -378,6 +427,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=777724ff"></script>
+<script src="page.js?v=dc0a5f27"></script>
 </body>
 </html>
