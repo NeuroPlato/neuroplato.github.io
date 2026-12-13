@@ -138,7 +138,7 @@ a.btn:hover { background: #000; }
 .st-bar { right: 20px; bottom: 90px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); }
 .st-bar i { width: 86px; height: 6px; border-radius: 3px; display: block; }
 .st-bar b { font-weight: 400; }
-.st-hint { left: 0; right: 0; bottom: 122px; text-align: center; margin: 0 auto; max-width: none; font-size: 12.5px; color: var(--ink-3); }
+.st-hint { left: 0; right: 0; bottom: 88px; text-align: center; margin: 0 auto; max-width: none; font-size: 12.5px; color: var(--ink-3); }
 .stage.grab .st-hint, .stage.picked .st-hint { opacity: 0 !important; }
 .stage > .st-foot { left: 14px; right: 14px; bottom: 14px; pointer-events: auto; }
 .st-range { display: block; width: 100%; margin: 0 0 10px; height: 16px; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
