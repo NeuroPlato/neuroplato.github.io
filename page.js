@@ -58,7 +58,7 @@
     // ---- geometry of every modality
     order.forEach(function (m) {
       var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? lutSigned(((data.mesh || {}).style || {}).fm || FM0) : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
-      if (d.kind === 'cortex') { if (!d.full) d.val4 = new Float32Array(2 * data.mesh.n4); }
+      if (d.kind === 'cortex') { if (!d.full) d.val4 = new Float32Array(2 * data.mesh.n4); if (d.ok) { var kb = b64(d.ok, Uint8Array); d.OK = new Uint8Array(d.n); for (var ki = 0; ki < d.n; ki++) d.OK[ki] = (kb[ki >> 3] >> (7 - (ki & 7))) & 1; } }   // ok: one bit per source, 0 = left grey
       else if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
       else { d.X = new Float32Array(d.xyz); d.Sh = new Float32Array(d.shell); }
     });
@@ -147,7 +147,7 @@
       }
       var G0 = geom(me), nv = G0.nv; order.forEach(function (m) { if (M[m].mesh) M[m].G = geom(M[m].mesh); });   // a recording type may bring a mesh of its own
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = me.n / 2, rest = n5 - n4, n6 = nv / 2, parf = me.parf ? b64(me.parf, Uint16Array) : null, v5 = parf ? new Float32Array(me.n) : G0.vals;
+      var par = b64(me.par, Uint16Array), n4 = me.n4, n5 = me.n / 2, rest = n5 - n4, n6 = nv / 2, parf = me.parf ? b64(me.parf, Uint16Array) : null, II = me.ii ? b64(me.ii, Uint16Array) : null, IW = me.iw ? b64(me.iw, Uint8Array) : null, v5 = parf || II ? new Float32Array(me.n) : G0.vals;
       GL = {
         canvas: glc, pos: G0.pos,
         size: function () { glc.width = cv.width; glc.height = cv.height; gl.viewport(0, 0, glc.width, glc.height); },
@@ -163,6 +163,14 @@
           if (parf && !own) for (h = 0; h < 2; h++) {                        // and once more to the finer mesh that is drawn
             o = h * n6; var o5 = h * n5, more = n6 - n5; q = 2 * h * more; for (i = 0; i < n5; i++) vals[o + i] = v5[o5 + i];
             for (i = 0; i < more; i++) vals[o + n5 + i] = 0.5 * (v5[o5 + parf[q + 2 * i]] + v5[o5 + parf[q + 2 * i + 1]]);
+          }
+          if (II && !own) {                                                  // a lattice: every point lies between three sources (weights in 255ths); sources left grey do not count
+            var OK = d.OK, fl = d.floor || 0, a, b, c, w1, w2, w3, k;
+            for (i = 0; i < nv; i++) {
+              a = II[3 * i]; b = II[3 * i + 1]; c = II[3 * i + 2]; w1 = IW[2 * i] / 255; w2 = IW[2 * i + 1] / 255; w3 = 1 - w1 - w2;
+              if (OK) { w1 *= OK[a]; w2 *= OK[b]; w3 *= OK[c]; k = w1 + w2 + w3; vals[i] = k < 0.5 ? 0 : fl + (1 - fl) * (w1 * v5[a] + w2 * v5[b] + w3 * v5[c]) / k; }
+              else vals[i] = w1 * v5[a] + w2 * v5[b] + w3 * v5[c];
+            }
           }
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           gl.useProgram(pr.p); at(0, G.bP, 3); at(lN, G.bN, 3); at(lS, G.bS, 1); at(lV, G.bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
@@ -442,7 +450,7 @@
   var stage = $('#stage');
   if (stage) Promise.all([get('assets/demo/stage.js', 'stage'), get('assets/demo/cortex.js', 'cortex').catch(function () { return null; })]).then(function (r) {
     var d = r[0], c = r[1], ok = false;
-    try { var g0 = document.createElement('canvas').getContext('webgl'); ok = !!g0 && (!(c && c.mesh.nf > 65535) || !!g0.getExtension('OES_element_index_uint')); } catch (e) { ok = false; }
+    try { var g0 = document.createElement('canvas').getContext('webgl'); ok = !!g0 && (!(c && (c.mesh.nf > 65535 || c.mesh.grid)) || !!g0.getExtension('OES_element_index_uint')); } catch (e) { ok = false; }
     if (c && ok) { d.mesh = c.mesh; c.order.forEach(function (m) { d.mods[m] = c.mods[m]; }); d.order = c.order.concat(d.order.filter(function (m) { return c.order.indexOf(m) < 0; })); }   // human recordings on the cortex come first; without WebGL, EEG and MEG are left out and fMRI is drawn as voxels
     Stage(stage, d); stage.classList.add('ready');
   }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
