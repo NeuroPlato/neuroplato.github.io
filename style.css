@@ -256,25 +256,33 @@ a.btn:hover { background: #000; }
 .mz h3 { margin-bottom: 6px; }
 .mz-sub { font-size: 15px; color: var(--ink-2); margin: 0 0 18px; max-width: none; }
 /* one grid for both cards: three equal columns; the gap between them is that between the tiles inside the video file (12 of 1560 pixels) */
-.mg-head, .mg-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.769%; }
-.mg-head { margin-bottom: 10px; }
-.mg-head span { font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--ink); border-top: 3px solid var(--line-2); padding-top: 8px; }
+/* the table of images: two test images side by side, each as seen image / NeuroPlato / ridge regression */
+.mg-heads, .mg-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.642%; row-gap: 8px; }
+.mg-head, .mg-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 5px; }
+.mg-heads { margin-bottom: 10px; }
+.mg-head span { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: var(--ink); border-top: 3px solid var(--line-2); padding-top: 8px; }
 .mg-head .np { color: var(--c); border-color: var(--c); }
-.mg-head small { font-weight: 400; color: var(--ink-3); font-size: 12.5px; margin-left: 6px; white-space: nowrap; }
-.mg-row { margin-bottom: 8px; }
 .mg-row figure { margin: 0; position: relative; }
-.mg-row img { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--panel-2); }
-.mg-row figcaption, .vid-tags b { position: absolute; left: 6px; top: 6px; margin: 0; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(15, 16, 22, 0.62); border-radius: 999px; padding: 0 8px; }
+.mg-row img { display: block; width: 100%; height: auto; border-radius: 5px; background: var(--panel-2); }
+.mg-row figcaption { position: absolute; left: 6px; top: 6px; margin: 0; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(15, 16, 22, 0.62); border-radius: 999px; padding: 0 8px; }
 .mg-row figcaption { display: none; }
-.mg-row .np figcaption, .vid-tags b { background: color-mix(in srgb, var(--c) 88%, #000); }
-.mg:not(.all) .mg-row:nth-child(n + 6) { display: none; }
-.mg-more { margin-top: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.mg-row .np figcaption { background: color-mix(in srgb, var(--c) 88%, #000); }
+.mg-more { display: none; margin-top: 10px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .mg-more:hover { border-color: var(--ink); }
 .mz .vid { position: relative; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: none; }
 .mz .vid video { display: block; width: 100%; height: auto; border-radius: 0; }
-.vid-tags { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); column-gap: 0.769%; row-gap: 2.041%; pointer-events: none; }
-.vid-tags i { font-style: normal; }
-.vid-tags span { position: relative; border-radius: 8px; box-shadow: 0 0 0 4px var(--panel); }   /* rounds the corners of the tiles of the video */
+/* the video file holds pairs of tiles (seen video, reconstruction) with white gaps; the grid below repeats its tiles to round their corners.
+   Wide file: two pairs a row; narrow file: one pair a row (shares of width and height as printed by _build/make_mouse.py) */
+.mz-video .mg-heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mz-video .mg-head { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.78%; }
+.vid-narrow { display: none; }
+.vid-tags { position: absolute; inset: 0; display: grid; pointer-events: none; }
+.vid-tags span { border-radius: 5px; box-shadow: 0 0 0 2px var(--panel); grid-row: 1; }
+.vid-wide .vid-tags { grid-template-columns: 24.151% 0.377% 24.151% 2.642% 24.151% 0.377% 24.151%; grid-template-rows: 32.143% 1.786% 32.143% 1.786% 32.143%; }
+.vid-wide .vid-tags span:nth-child(4n + 1) { grid-column: 1; } .vid-wide .vid-tags span:nth-child(4n + 2) { grid-column: 3; } .vid-wide .vid-tags span:nth-child(4n + 3) { grid-column: 5; } .vid-wide .vid-tags span:nth-child(4n) { grid-column: 7; }
+.vid-wide .vid-tags span:nth-child(n + 5) { grid-row: 3; } .vid-wide .vid-tags span:nth-child(n + 9) { grid-row: 5; }
+.vid-narrow .vid-tags { grid-template-columns: 49.612% 49.612%; column-gap: 0.776%; grid-template-rows: repeat(6, 15.929%); row-gap: 0.885%; }
+.vid-narrow .vid-tags span { grid-row: auto; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--panel); }
 .mz .ex-note { margin-top: 14px; }
 figcaption b { color: var(--ink-2); }
 
@@ -314,6 +322,9 @@ footer p + p { margin-top: 10px; }
   .ex-ret { grid-column: 1 / -1; }
   .cards { grid-template-columns: repeat(2, 1fr); }
   .sets { grid-template-columns: repeat(3, 1fr); }
+  .mg-heads, .mg-rows { grid-template-columns: 1fr; } .mg-heads .mg-head + .mg-head { display: none; }
+  .mz-video .mg-heads { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mz-video .mg-heads .mg-head + .mg-head { display: grid; }
+  .mg-more { display: inline-block; } .mg:not(.all) .mg-row:nth-child(n + 7) { display: none; }
   .facts { grid-template-columns: repeat(3, 1fr); }
   .facts li:nth-child(4) { border-left: 0; }
   .facts li:nth-child(n + 4) { border-top: 1px solid var(--line); }
@@ -355,12 +366,13 @@ footer p + p { margin-top: 10px; }
   .ex-strip button { width: 54px; }
   .sets { grid-template-columns: repeat(2, 1fr); }
   .mz { padding: 14px; border-radius: 16px; }
-  .mg-head { display: none; }
-  .mg-row { grid-template-columns: 1fr; row-gap: 4px; margin-bottom: 16px; }
+  .mg-heads { display: none; }
+  .mg-rows { row-gap: 16px; } .mg-row { grid-template-columns: 1fr; row-gap: 4px; }
   .mg-row figcaption { display: block; }
   .mg:not(.all) .mg-row:nth-child(n + 4) { display: none; }
   .mz-sub { font-size: 14px; margin-bottom: 14px; }
-  .vid-tags span { border-radius: 4px; box-shadow: 0 0 0 2px var(--panel); } .vid-tags b { left: 4px; top: 4px; font-size: 10.5px; padding: 0 6px; } .vid-tags i { display: none; }
+  .mz-video .mg-heads { display: grid; grid-template-columns: 1fr; } .mz-video .mg-heads .mg-head + .mg-head { display: none; }
+  .vid-wide { display: none; } .vid-narrow { display: block; }
   .panel h3 { font-size: 21px; }
   .panel-text { display: block; }
   .panel .stats { margin: 16px 0; }
