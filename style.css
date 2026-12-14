@@ -478,6 +478,7 @@ a.btn[data-lab] { background: var(--c); }
 .steps p, .cards p { font-size: 15.5px; }
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 30px; }
 .cards .tbf { margin-top: 14px; }
+.cards li > a { display: inline-block; margin-top: 12px; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
 .bib { position: relative; margin-top: 24px; max-width: 760px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
 .bib pre { margin: 0; padding: 22px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
 .bib mark { background: #fff5d9; color: var(--todo); border-radius: 4px; padding: 0 4px; }

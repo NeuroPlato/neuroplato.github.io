@@ -4,12 +4,6 @@
 (function () {
   'use strict';
   var VQ = ((document.currentScript && document.currentScript.src || '').match(/\?v=\w+/) || [''])[0];   // the version written into index.html by _build/stamp.py; passed on to the data files, so that a browser does not keep old copies
-  // Address of NeuroPlato Lab (the interactive demo, its own Space). Empty while it is private: the buttons marked data-lab stay "to be public".
-  var LAB_URL = '';
-  if (LAB_URL) Array.prototype.forEach.call(document.querySelectorAll('[data-lab]'), function (b) {
-    var a = document.createElement('a'); a.className = 'btn'; a.href = LAB_URL; a.target = '_blank'; a.rel = 'noopener'; a.dataset.lab = '';
-    a.textContent = b.firstChild.textContent.trim(); b.replaceWith(a);
-  });
   var STILL = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
