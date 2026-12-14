@@ -9,7 +9,7 @@
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
-<link rel="stylesheet" href="style.css?v=0bdfefe9">
+<link rel="stylesheet" href="style.css?v=fd9b683e">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -52,10 +52,10 @@
     <p class="venue"><span class="tbf">To be filled: venue and year</span></p>
   <ul class="links">
     <li><span class="btn todo" aria-disabled="true">Paper <small>to be filled</small></span></li>
-    <li><span class="btn todo" aria-disabled="true" data-lab>Demo <small>to be public</small></span></li>
-    <li><span class="btn todo" aria-disabled="true">Code <small>to be filled</small></span></li>
-    <li><span class="btn todo" aria-disabled="true">Data <small>to be filled</small></span></li>
-    <li><span class="btn todo" aria-disabled="true">Weights <small>to be filled</small></span></li>
+    <li><a class="btn" data-lab href="https://huggingface.co/spaces/NeuroPlato/NeuroPlato-EEG" target="_blank" rel="noopener">Demo</a></li>
+    <li><a class="btn" href="https://github.com/NeuroPlato/NeuroPlato" target="_blank" rel="noopener">Code</a></li>
+    <li><a class="btn" href="https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md" target="_blank" rel="noopener">Data</a></li>
+    <li><a class="btn" href="https://huggingface.co/NeuroPlato" target="_blank" rel="noopener">Weights</a></li>
     <li><a class="btn" href="#cite">Cite</a></li>
   </ul>
   </div>
@@ -290,7 +290,7 @@
   </div>
 </section>
 
-<!-- ================================================================ interactive demo (NeuroPlato Lab, own Space; address in page.js LAB_URL) -->
+<!-- ================================================================ interactive demo (NeuroPlato Lab, its own Hugging Face Space) -->
 <section id="lab" style="--c: var(--eeg)">
   <div class="wrap">
     <div class="lab">
@@ -303,7 +303,7 @@
           <li><b>Encode.</b> Compare predicted and measured responses across sensors, voxels and time.</li>
           <li><b>Convert.</b> Explore how NeuroPlato predicts one neural recording from another, across modalities and species.</li>
         </ul>
-        <p class="lab-go"><span class="btn todo" aria-disabled="true" data-lab>Open NeuroPlato Lab ↗ <small>to be public</small></span></p>
+        <p class="lab-go"><a class="btn" data-lab href="https://huggingface.co/spaces/NeuroPlato/NeuroPlato-EEG" target="_blank" rel="noopener">Open NeuroPlato Lab ↗</a></p>
       </div>
       <figure class="reveal">
         <div class="fig lab-shot"><a class="zoom" href="assets/fig/lab_preview.jpg"><img loading="lazy" src="assets/fig/lab_preview.jpg" width="1600" height="1151" alt="NeuroPlato Lab, decoding view: test images as concept pictures, the five candidates ranked first for the chosen image, the number of averaged EEG trials and the EEG response over time."></a></div>
@@ -432,9 +432,9 @@
     <p class="kicker">Resources</p>
     <h2>Code, weights and data</h2>
     <ul class="cards">
-      <li class="reveal"><h3>Code</h3><p>Training and evaluation code.</p><span class="tbf">To be filled: repository and licence</span></li>
-      <li class="reveal"><h3>Model weights</h3><p>Pretrained NeuroPlato models.</p><span class="tbf">To be filled: link</span></li>
-      <li class="reveal"><h3>Data</h3><p>Public data sets used for training and evaluation; recordings collected in this study.</p><span class="tbf">To be filled: list and links</span></li>
+      <li class="reveal"><h3>Code</h3><p>Inference code and the interactive demo, under the Apache 2.0 licence.</p><a href="https://github.com/NeuroPlato/NeuroPlato" target="_blank" rel="noopener">GitHub repository ↗</a></li>
+      <li class="reveal"><h3>Model weights</h3><p>Pretrained NeuroPlato models.</p><a href="https://huggingface.co/NeuroPlato" target="_blank" rel="noopener">Hugging Face ↗</a></li>
+      <li class="reveal"><h3>Data</h3><p>Public data sets used for training and evaluation; recordings collected in this study.</p><a href="https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md" target="_blank" rel="noopener">Data sets and access ↗</a></li>
       <li class="reveal"><h3>Contact</h3><p>Questions about the model or the data.</p><span class="tbf">To be filled: contact</span></li>
     </ul>
   </div>
@@ -467,6 +467,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=0bdfefe9"></script>
+<script src="page.js?v=fd9b683e"></script>
 </body>
 </html>
