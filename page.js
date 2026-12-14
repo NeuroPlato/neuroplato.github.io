@@ -514,7 +514,6 @@
     function describe() {
       const paired = mode === 'pair', nsd = current === 'nsd';
       const note = $('.en-note',box);
-      $('.en-credit',box).hidden = !nsd;
       if (data.t) {
         q('.en-help').innerHTML = '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
       } else {
@@ -525,10 +524,10 @@
         q('.en-help').innerHTML = action + scope + ' Grey marks missing or unreliable data.';
       }
       note.textContent = nsd ?
-        'NSD participant 1, scene 51988. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
+        'One participant of the Natural Scenes Dataset; the scene is not shown. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
         'Selected test examples. THINGSplus CC0 photographs illustrate the concepts of the original stimuli. ' + (data.t ?
           'Pearson r compares predictions and recordings across reliable channel–time pairs.' :
-          'THINGS-fMRI participant 1. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
+          'One participant of THINGS-fMRI. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
     }
     function setMode(view) {
       mode = view; ui.classList.toggle('is-pair',mode==='pair' && !data.t);
@@ -661,9 +660,10 @@
       try {
         if (!cache[key]) cache[key]=get(folder+key+'.js','enc-'+key);
         const d=await cache[key], it=d.items[num];
-        const urls=[src(it.pic)];
+        // NSD scenes are COCO photographs: not shown on this page (a dashed box stands in their place).
+        const hide=key==='nsd', urls=[hide?'':src(it.pic)];
         if (!d.t) urls.push(src(it.pred),src(shared.checked&&it.matched?it.matched:it.meas));
-        await Promise.all(urls.map(imageReady));
+        await Promise.all(urls.filter(Boolean).map(imageReady));
         if (request!==id) return;
         stopPlayback();
         const changed=key!==current;
@@ -671,14 +671,15 @@
         ui.hidden=false;$('.en-fallback',box).hidden=true;
         ui.classList.toggle('is-time',!!d.t);ui.style.setProperty('--accent',accents[key]);
         tabs.forEach(b=>pressed(b,b.dataset.mod===key));
-        q('.en-stim img').src=urls[0];q('.en-stim img').alt=it.name+(key==='nsd'?' · NSD scene 51988':' · concept example');
+        q('.en-stim').classList.toggle('none',hide);
+        if (hide) {q('.en-stim img').removeAttribute('src');q('.en-stim img').alt='';} else {q('.en-stim img').src=urls[0];q('.en-stim img').alt=it.name+' · concept example';}
         q('.en-input').textContent=key==='nsd'?'Stimulus':'Concept';
         q('.en-name').textContent=it.name;q('.en-set').textContent=titles[key];
         q('.en-score b').textContent='r = '+it.r.toFixed(3);
         if (changed) {
           photos.replaceChildren();photos.hidden=d.items.length<2;
           d.items.forEach((x,i)=>{
-            const b=el('button'),p=el('img');b.type='button';p.src=src(x.pic);p.alt=x.name;p.width=p.height=80;
+            const b=el('button'),p=el('img');b.type='button';if(key!=='nsd')p.src=src(x.pic);p.alt=x.name;p.width=p.height=80;
             b.title=x.name;b.appendChild(p);photos.appendChild(b);b.onclick=()=>choose(key,i);
           });
         }

@@ -9,7 +9,7 @@
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
-<link rel="stylesheet" href="style.css?v=dc0a5f27">
+<link rel="stylesheet" href="style.css?v=f739b9cb">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -40,7 +40,7 @@
   <div class="hero-text">
   <h1 class="wordmark"><!-- wordmark:start --><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10.5 -0.5 713 111" role="img" aria-label="NeuroPlato"><defs><linearGradient id="gA_hero" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="610" y2="0"><stop offset="0" stop-color="#2a78d6"/><stop offset="0.45" stop-color="#9460c9"/><stop offset="0.76" stop-color="#dd4f8c"/><stop offset="1" stop-color="#eb6834"/></linearGradient></defs><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M0,100 V10 L52,100 V10 M76,70 H136 A30,30 0 1 0 129,89.3 M160,40 V73 A27,27 0 0 0 214,73 M214,40 V100 M244,100 V40 M244,70 A30,30 0 0 1 289,44 M300,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0" stroke="url(#gA_hero)"/><path d="M386,100 V10 H411 A25,25 0 0 1 411,60 H386 M462,10 V100 M490,70 a30,30 0 1 0 60,0 a30,30 0 1 0 -60,0 M550,40 V100 M588,20 V82 A18,18 0 0 0 606,100 M572,40 H604" stroke="url(#gA_hero)"/><path d="M647.00,44.02 A30,30 0 0 1 677.00,44.02" stroke="#2a78d6" stroke-width="15" stroke-linecap="butt"/><path d="M682.07,47.71 A30,30 0 0 1 691.34,76.24" stroke="#eb6834" stroke-width="15" stroke-linecap="butt"/><path d="M689.41,82.20 A30,30 0 0 1 665.14,99.84" stroke="#1baf7a" stroke-width="15" stroke-linecap="butt"/><path d="M658.86,99.84 A30,30 0 0 1 634.59,82.20" stroke="#9460c9" stroke-width="15" stroke-linecap="butt"/><path d="M632.66,76.24 A30,30 0 0 1 641.93,47.71" stroke="#3a3a38" stroke-width="15" stroke-linecap="butt"/><circle cx="662" cy="70" r="9.3" fill="#1c1c1a" stroke="none"/></g></svg><!-- wordmark:end --></h1>
     <p class="title">A foundation model of visual brain activity <span>across modalities and species</span></p>
-    <p class="authors"><span class="tbf">To be filled: authors, with equal-contribution and corresponding marks</span></p>
+    <p class="authors">Dongyang Li, Fan Ye, Liyuan Wang, Xiaoxuan Jia <span class="tbf">To be filled: equal-contribution and corresponding marks</span></p>
     <p class="affils"><span class="tbf">To be filled: affiliations</span> <span class="tbf">To be filled: venue and year</span></p>
   <ul class="links">
     <li><span class="btn todo" aria-disabled="true">Paper <small>to be filled</small></span></li>
@@ -51,7 +51,7 @@
   </ul>
   </div>
 
-<div class="stage" id="stage" aria-label="Measured responses to an image in six recording types, drawn in three dimensions: EEG, MEG and fMRI on a flattened cortical surface with atlas areas, MUA, LFP and spikes for every electrode or unit.">
+<div class="stage" id="stage" aria-label="Measured responses to an image in six recording types, drawn in three dimensions: EEG, MEG and fMRI on a flattened cortex with outlined visual regions, MUA, LFP and spikes for every electrode or unit.">
   <canvas></canvas>
   <div class="st-head"><b class="st-name">EEG</b><span class="st-sub"></span></div>
   <div class="st-stim"><img alt="" width="240" height="240"><span>seen image</span></div>
@@ -64,7 +64,10 @@
   </div>
   <p class="st-wait">Loading the recordings…</p>
 </div>
-  <p class="hero-note">Measured responses to one image. EEG and MEG: magnitude of the source estimate over time on the flattened cortex of a template (dSPM; fsaverage anatomy, not the participant's own; flat map of pycortex, Gao et al. 2015); grey cortex: sources whose time course does not repeat between halves of the presentations of the image (split-half reliability below 10 %); white outlines and names of visual regions of the HCP-MMP1.0 atlas (Glasser et al. 2016). fMRI: voxel responses of the whole brain to one natural scene on the participant's own flattened cortex (mean of three presentations); black where the response is at or below the voxel's mean over the scenes of the same scan sessions; grey cortex: voxels whose responses do not repeat across presentations (noise ceiling of the data set below 10 %) (one participant of the Natural Scenes Dataset, Allen et al. 2022, with the scene shown in the <a href="#encoding-demo">encoding comparison</a>); the outlined regions were measured in this participant by the retinotopy and category-localizer experiments of that data set. MUA and LFP: every electrode of a macaque; Spikes: every unit of a mouse in one session of the Allen Visual Coding Neuropixels data. The other photographs in this view illustrate the stimulus concepts.</p>
+  <div class="hero-note">
+    <p>Measured responses to one image. EEG and MEG: source estimates on a template cortex; fMRI: one participant's own flattened cortex; MUA, LFP and mouse spikes: every electrode or unit. Grey cortex: sources or voxels whose responses do not repeat across presentations.</p>
+    <details><summary>About this view</summary><p>Measured responses to one image. EEG and MEG: magnitude of the source estimate over time on the flattened cortex of a template (dSPM; fsaverage anatomy, not the participant's own; flat map of pycortex, Gao et al. 2015); grey cortex: sources whose time course does not repeat between halves of the presentations of the image (split-half reliability below 10 %); white outlines and names of visual regions of the HCP-MMP1.0 atlas (Glasser et al. 2016). fMRI: voxel responses of the whole brain to one natural scene on the participant's own flattened cortex (mean of three presentations); black where the response is at or below the voxel's mean over the scenes of the same scan sessions; grey cortex: voxels whose responses do not repeat across presentations (noise ceiling of the data set below 10 %) (one participant of the Natural Scenes Dataset, Allen et al. 2022; the scene is not shown, and the <a href="#encoding-demo">encoding comparison</a> uses the same scene); the outlined regions were measured in this participant by the retinotopy and category-localizer experiments of that data set. MUA and LFP: every electrode of a macaque; Spikes: every unit of a mouse in one session of the Allen Visual Coding Neuropixels data. The other photographs in this view illustrate the stimulus concepts.</p></details>
+  </div>
 </section>
 
 <!-- ================================================================ summary -->
@@ -214,7 +217,7 @@
         </div>
         <div class="en-body">
           <div class="en-side">
-            <div class="en-stim"><img width="380" height="380" alt=""></div>
+            <div class="en-stim"><img width="380" height="380" alt=""><span>Scene not shown</span></div>
             <div class="en-desc"><span class="en-input"></span><strong class="en-name"></strong><small class="en-set"></small></div>
             <div class="en-examples" role="group" aria-label="Choose an example"></div>
             <div class="en-score"><span>Pattern correlation</span><b></b></div>
@@ -251,7 +254,7 @@
       <div class="en-fallback">
         <div class="vid"><video muted loop playsinline controls preload="none" width="1280" height="720" poster="assets/video/encoding.jpg" aria-label="NeuroPlato predictions and measured responses in five recording types."><source src="assets/video/encoding.mp4" type="video/mp4"></video></div>
       </div>
-      <figcaption><span class="en-note">Selected test examples. THINGSplus photographs illustrate the concepts of the stimuli.</span> <span class="en-credit tbf" hidden>Confirm the COCO image credit before publication.</span> <a class="zoom" href="assets/fig/encoding_examples.png">View the paper figure</a></figcaption>
+      <figcaption><span class="en-note">Selected test examples. THINGSplus photographs illustrate the concepts of the stimuli.</span> <a class="zoom" href="assets/fig/encoding_examples.png">View the paper figure</a></figcaption>
     </figure>
   </div>
 </section>
@@ -281,10 +284,14 @@
 <!-- ================================================================ mouse -->
 <section id="mouse" style="--c: var(--mouse)">
   <div class="wrap">
-    <p class="kicker">Mouse visual cortex</p>
-    <h2>Seen images and videos, decoded in the mouse</h2>
-    <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
-    <p><span class="tbf">To be filled: key numbers</span></p>
+    <div class="split">
+      <div>
+        <p class="kicker">Mouse visual cortex</p>
+        <h2>Seen images and videos, decoded in the mouse</h2>
+        <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+      </div>
+      <div class="tbf-box tbf-stats reveal">To be filled: key numbers of the mouse section</div>
+    </div>
 
     <ul class="sets reveal">
       <li><b>Sensorium 2022</b><span>Calcium imaging</span><span>5 mice · 39,255 neurons</span><i>images</i></li>
@@ -310,24 +317,25 @@
 
     <div class="mz mz-video reveal" id="video-reconstruction">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Compare six 8-second clips from Sensorium 2023. Each group shows what one mouse saw and how NeuroPlato and Bauer et al. (2025) reconstructed it from the same calcium recordings of visual cortex.</p>
+      <p class="mz-sub">Six 8-second test clips of Sensorium 2023, reconstructed by NeuroPlato and by Bauer et al. (2025) from the same calcium imaging of one mouse's visual cortex. Each pair of tiles is one clip; the two reconstructions play in sync.</p>
       <div class="mg-heads" aria-hidden="true">
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
       </div>
       <div class="vid vid-wide">
-        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_bauer.jpg" aria-label="Six clips, two per row. Each group plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
-          <source src="assets/video/mouse_bauer.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="2058" height="370" poster="assets/video/mouse_rec.jpg" aria-label="Six clips, three per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_rec.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="vid vid-narrow">
-        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_bauer_narrow.jpg" aria-label="Six clips, one per row. Each row plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
-          <source src="assets/video/mouse_bauer_narrow.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="1316" height="556" poster="assets/video/mouse_rec_narrow.jpg" aria-label="Six clips, two per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_rec_narrow.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">We reran the method of Bauer et al. with an ensemble of seven models. Its evaluation mask covers 14.2% of the frame for this mouse. All three columns show the full frame on the same grey scale. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
+      <p class="ex-note">The seen videos of Sensorium 2023 are not reproduced on this page. We reran the method of Bauer et al. with an ensemble of seven models; its evaluation mask covers 14.2% of the frame for this mouse. Both columns show the full frame on the same grey scale.</p>
     </div>
   </div>
 </section>
@@ -410,7 +418,7 @@
 <pre id="bibtex">@article{neuroplato,
   title   = {A foundation model of visual brain activity
              across modalities and species},
-  author  = {<mark>to be filled</mark>},
+  author  = {Li, Dongyang and Ye, Fan and Wang, Liyuan and Jia, Xiaoxuan},
   journal = {<mark>to be filled</mark>},
   year    = {<mark>to be filled</mark>}
 }</pre>
@@ -427,6 +435,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=dc0a5f27"></script>
+<script src="page.js?v=f739b9cb"></script>
 </body>
 </html>
