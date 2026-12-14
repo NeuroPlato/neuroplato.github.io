@@ -9,7 +9,7 @@
 <title>NeuroPlato — a foundation model of visual brain activity</title>
 <meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark.svg">
-<link rel="stylesheet" href="style.css?v=5f1c47a8">
+<link rel="stylesheet" href="style.css?v=0bdfefe9">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -26,6 +26,7 @@
       <a href="#decode">Decoding</a>
       <a href="#encode">Encoding</a>
       <a href="#conversion">Conversion</a>
+      <a href="#lab">Demo</a>
       <a href="#mouse">Mouse</a>
       <a href="#results">More results</a>
       <a href="#cite">Cite</a>
@@ -51,6 +52,7 @@
     <p class="venue"><span class="tbf">To be filled: venue and year</span></p>
   <ul class="links">
     <li><span class="btn todo" aria-disabled="true">Paper <small>to be filled</small></span></li>
+    <li><span class="btn todo" aria-disabled="true" data-lab>Demo <small>to be public</small></span></li>
     <li><span class="btn todo" aria-disabled="true">Code <small>to be filled</small></span></li>
     <li><span class="btn todo" aria-disabled="true">Data <small>to be filled</small></span></li>
     <li><span class="btn todo" aria-disabled="true">Weights <small>to be filled</small></span></li>
@@ -288,6 +290,29 @@
   </div>
 </section>
 
+<!-- ================================================================ interactive demo (NeuroPlato Lab, own Space; address in page.js LAB_URL) -->
+<section id="lab" style="--c: var(--eeg)">
+  <div class="wrap">
+    <div class="lab">
+      <div class="lab-text">
+        <p class="kicker">Interactive demo</p>
+        <h2>Explore it yourself</h2>
+        <p>NeuroPlato Lab replays precomputed model outputs for selected test examples, with three views.</p>
+        <ul class="lab-list">
+          <li><b>Decode.</b> Choose a brain recording, vary the number of trials and watch image rankings change.</li>
+          <li><b>Encode.</b> Compare predicted and measured responses across sensors, voxels and time.</li>
+          <li><b>Convert.</b> Explore how NeuroPlato predicts one neural recording from another, across modalities and species.</li>
+        </ul>
+        <p class="lab-go"><span class="btn todo" aria-disabled="true" data-lab>Open NeuroPlato Lab ↗ <small>to be public</small></span></p>
+      </div>
+      <figure class="reveal">
+        <div class="fig lab-shot"><a class="zoom" href="assets/fig/lab_preview.jpg"><img loading="lazy" src="assets/fig/lab_preview.jpg" width="1600" height="1151" alt="NeuroPlato Lab, decoding view: test images as concept pictures, the five candidates ranked first for the chosen image, the number of averaged EEG trials and the EEG response over time."></a></div>
+        <figcaption>Decoding view of NeuroPlato Lab. Scores in the demo refer to its example subset, not to the benchmarks of the paper. Photographs are licence-free pictures of the concepts.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
 <!-- ================================================================ mouse -->
 <section id="mouse" style="--c: var(--mouse)">
   <div class="wrap">
@@ -442,6 +467,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=5f1c47a8"></script>
+<script src="page.js?v=0bdfefe9"></script>
 </body>
 </html>
