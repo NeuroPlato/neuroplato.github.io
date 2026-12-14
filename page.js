@@ -516,7 +516,7 @@
       const note = $('.en-note',box);
       if (data.t) {
         q('.en-help').innerHTML = data.cortex ?
-          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from grey (not at all) through red to yellow (most). Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
+          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from dark (not at all) through red and yellow to white (most), as on the flat map at the top of the page. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
           '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
       } else {
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
@@ -602,7 +602,7 @@
     // EEG and MEG: source estimates on the half-inflated template cortex, seen from the left and the right (built by _build/make_enc_source.py).
     // A colour layer at a quarter of the resolution (three sources and weights per pixel) is enlarged, cut to the outline and shaded by the picture of the cortex.
     const HOT=Array.from({length:256},(_,i)=>{
-      const x=i/255, s=[[0,[232,232,235]],[.35,[240,160,128]],[.65,[212,42,32]],[.85,[246,150,10]],[1,[255,232,70]]];   // from the grey of the surface (no response) through red to yellow; no threshold
+      const x=i/255, s=[[0,[0,0,0]],[.365,[255,0,0]],[.746,[255,255,0]],[1,[255,255,255]]];   // the hot scale of the opening flat map (LUT_HOT): dark to bright, no threshold
       let k=0; while (k<s.length-2 && x>s[k+1][0]) k++;
       return mix(s[k][1],s[k+1][1],clamp((x-s[k][0])/(s[k+1][0]-s[k][0]),0,1)).map(Math.round);
     });
