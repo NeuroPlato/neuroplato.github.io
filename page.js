@@ -515,7 +515,9 @@
       const paired = mode === 'pair', nsd = current === 'nsd';
       const note = $('.en-note',box);
       if (data.t) {
-        q('.en-help').innerHTML = '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
+        q('.en-help').innerHTML = data.cortex ?
+          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from grey (not at all) through red to yellow (most). Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
+          '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
       } else {
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
         const scope = !nsd ? 'Both maps show the same participant’s visual cortex.' : shared.checked ?
@@ -526,7 +528,7 @@
       note.textContent = nsd ?
         'One participant of the Natural Scenes Dataset; the scene is not shown. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
         'Selected test examples. THINGSplus CC0 photographs illustrate the concepts of the original stimuli. ' + (data.t ?
-          'Pearson r compares predictions and recordings across reliable channel–time pairs.' :
+          'Pearson r compares predictions and recordings across reliable channel–time pairs' + (data.cortex ? ' of the sensors. Source estimates: dSPM on the half-inflated fsaverage template (no individual anatomy), outlines of HCP-MMP1.0 areas.' : '.') :
           'One participant of THINGS-fMRI. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
     }
     function setMode(view) {
@@ -597,8 +599,43 @@
       });
       ctx.strokeStyle=accents[current];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(seek),2);ctx.lineTo(x(seek),h-2);ctx.stroke();
     }
+    // EEG and MEG: source estimates on the half-inflated template cortex, seen from the left and the right (built by _build/make_enc_source.py).
+    // A colour layer at a quarter of the resolution (three sources and weights per pixel) is enlarged, cut to the outline and shaded by the picture of the cortex.
+    const HOT=Array.from({length:256},(_,i)=>{
+      const x=i/255, s=[[0,[232,232,235]],[.35,[240,160,128]],[.65,[212,42,32]],[.85,[246,150,10]],[1,[255,232,70]]];   // from the grey of the surface (no response) through red to yellow; no threshold
+      let k=0; while (k<s.length-2 && x>s[k+1][0]) k++;
+      return mix(s[k][1],s[k+1][1],clamp((x-s[k][0])/(s[k+1][0]-s[k][0]),0,1)).map(Math.round);
+    });
+    function picture(url) { return new Promise((ok,fail)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>fail(new Error('Could not load '+url)); im.src=url; }); }
+    function lateral() {
+      if (!cache.lateral) cache.lateral=Promise.all([get(folder+'lateral.js','enc-lateral'),picture(src('lateral_shade.png')),picture(src('lateral_lines.png'))]);
+      return cache.lateral;
+    }
+    function cortexRenderer([g,shade,lines]) {
+      const cv=all('.en-space canvas'), n=g.nv, pix=b64(g.pix,Uint32Array), idx=b64(g.idx,Uint16Array), wt=b64(g.wt,Uint8Array);
+      const off=el('canvas'); off.width=g.cw; off.height=g.ch;
+      const o=off.getContext('2d'), im=o.createImageData(g.cw,g.ch), p=im.data;
+      cv.forEach(c=>{ c.width=g.w; c.height=g.h; });
+      return (signals,k) => {
+        cv.forEach((c,j)=>{
+          const val=signals[j], s=k*n;
+          for (let q=0,a=0;q<pix.length;q++,a+=3) {
+            const v=(val[s+idx[a]]*wt[a]+val[s+idx[a+1]]*wt[a+1]+val[s+idx[a+2]]*wt[a+2])/255, col=HOT[v|0], at=4*pix[q];
+            p[at]=col[0];p[at+1]=col[1];p[at+2]=col[2];p[at+3]=255;
+          }
+          o.putImageData(im,0,0);
+          const ctx=c.getContext('2d');
+          ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,c.width,c.height);
+          ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,c.width,c.height);
+          ctx.globalCompositeOperation='destination-in';ctx.drawImage(shade,0,0,c.width,c.height);
+          ctx.globalCompositeOperation='multiply';ctx.drawImage(shade,0,0,c.width,c.height);
+          ctx.globalCompositeOperation='source-over';ctx.drawImage(lines,0,0,c.width,c.height);
+        });
+      };
+    }
     // Project the complete set of measured and predicted channel values into the same geometry.
     function spaceRenderer(d) {
+      all('.en-space canvas').forEach(c=>{ c.width=c.height=460; });
       const cv=all('.en-space canvas'), n=d.xy.length;
       const stops=[[19,55,124],[46,126,187],[143,202,225],[247,247,246],[249,166,126],[200,48,53],[109,4,36]];
       const lut=Array.from({length:255},(_,i)=>{
@@ -659,7 +696,7 @@
       const id=++request, keepSplit=key==='nsd' && key===current;
       try {
         if (!cache[key]) cache[key]=get(folder+key+'.js','enc-'+key);
-        const d=await cache[key], it=d.items[num];
+        const d=await cache[key], it=d.items[num], geo=d.cortex?await lateral():null;
         // NSD scenes are COCO photographs: not shown on this page (a dashed box stands in their place).
         const hide=key==='nsd', urls=[hide?'':src(it.pic)];
         if (!d.t) urls.push(src(it.pred),src(shared.checked&&it.matched?it.matched:it.meas));
@@ -687,8 +724,9 @@
         q('.en-compare').hidden=!!d.t; q('.en-view').hidden=!!d.t;
         q('.en-time').hidden=!d.t;q('.en-match').hidden=key!=='nsd';
         if (d.t) {
-          if (changed) paintSpatial=spaceRenderer(d);
-          fields=[i8(it.pred),i8(it.meas)];
+          if (changed) paintSpatial=d.cortex?cortexRenderer(geo):spaceRenderer(d);
+          fields=d.cortex?[b64(it.srcPred,Uint8Array),b64(it.srcMeas,Uint8Array)]:[i8(it.pred),i8(it.meas)];
+          q('.en-space').classList.toggle('is-cortex',!!d.cortex);
           slider.max=d.t.length-1;
           q('.en-end').textContent=d.t[d.t.length-1]+' ms';
           draw(d.start);if(!STILL)startPlayback();
