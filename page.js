@@ -1137,8 +1137,7 @@
     // decoded data
     const bits = (s, n) => { const b = b64(s, Uint8Array), o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = (b[i >> 3] >> (7 - (i & 7))) & 1; return o; };
     const f32 = s => b64(s, Float32Array);
-    const LAY = { eeg: f32(D.layout.eeg), meg: f32(D.layout.meg), arr: f32(D.layout.arr), arrN: f32(D.layout.arrN), vox: f32(D.layout.vox), ctx: f32(D.layout.ctx) };
-    const VHIT = bits(D.layout.vox_hit, LAY.vox.length / 2);
+    const LAY = { arr: f32(D.layout.arr), arrN: f32(D.layout.arrN) };
     const lanes = {};
     function lane(k) {
       if (lanes[k]) return lanes[k];
@@ -1210,7 +1209,7 @@
       img = j >= 0 ? j : 0; bar(); thumbs(); fresh();
     }
     function fresh() {
-      const L = lane(cur), w = W();
+      const L = lane(cur), w = W(); want(L);
       all('.tr-imgs button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === img)));
       q('.tr-in .tr-who').innerHTML = '<b>' + NAME[L.src] + '</b> · ' + SPEC[L.src] + ', ' + WHO_IN[cur](L.n_src);
       q('.tr-out .tr-who').innerHTML = '<b>' + NAME[L.tgt] + '</b> · ' + SPEC[L.tgt] + ', ' + WHO_OUT[cur];
@@ -1226,20 +1225,6 @@
       born = performance.now(); layout(); draw(); kick();
     }
     // ------------------------------------------------------------------ geometry and drawing
-    const G = 64; const off = document.createElement('canvas'); off.width = off.height = G; const octx = off.getContext('2d'); const oimg = octx.createImageData(G, G);
-    const IDW = {};
-    function idw(m) {                    // per pixel of a G x G grid inside the head: the 4 nearest sensors and their weights
-      if (IDW[m]) return IDW[m];
-      const P = LAY[m], n = P.length / 2, idx = new Int32Array(G * G * 4).fill(-1), wt = new Float32Array(G * G * 4);
-      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
-        const px = (x + 0.5) / G * 2.2 - 1.1, py = 1.1 - (y + 0.5) / G * 2.2; if (px * px + py * py > 1.1 * 1.1) continue;
-        const bd = [1e9, 1e9, 1e9, 1e9], bi = [-1, -1, -1, -1];
-        for (let s = 0; s < n; s++) { const dx = P[2 * s] - px, dy = P[2 * s + 1] - py, d2 = dx * dx + dy * dy; if (d2 < bd[3]) { let k = 3; while (k > 0 && d2 < bd[k - 1]) { bd[k] = bd[k - 1]; bi[k] = bi[k - 1]; k--; } bd[k] = d2; bi[k] = s; } }
-        let sw = 0; for (let k = 0; k < 4; k++) { const w_ = 1 / (bd[k] + 0.002); wt[(y * G + x) * 4 + k] = w_; sw += w_; idx[(y * G + x) * 4 + k] = bi[k]; }
-        for (let k = 0; k < 4; k++) wt[(y * G + x) * 4 + k] /= sw;
-      }
-      return (IDW[m] = { idx: idx, wt: wt, n: n });
-    }
     // value of channel c of image i at time ms (linear between bins); arr int8 [n, C, T]
     function at(arr, i, C, T, win, c, ms) {
       const f = clamp(ms / win * T - 0.5, 0, T - 1), t0 = Math.floor(f), t1 = Math.min(T - 1, t0 + 1), a = f - t0, o = (i * C + c) * T;
@@ -1254,20 +1239,128 @@
       }
       return v;
     }
-    function head(cx, m, x, y, r, vals, marks, acc) {   // scalp map of EEG or MEG
-      const I = idw(m), d = oimg.data;
-      for (let p = 0; p < G * G; p++) {
-        const o = p * 4; if (I.idx[o] < 0) { d[o + 3] = 0; continue; }
-        let s = 0, sw = 0; for (let k = 0; k < 4; k++) { const v = vals[I.idx[o + k]]; if (v === v) { s += v * I.wt[o + k]; sw += I.wt[o + k]; } }
-        const c = sw > 0 ? colOf(s / sw) : NA; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    const FONT = getComputedStyle(document.documentElement).getPropertyValue('--display') || 'Arial';
+    const redraw = () => { if (!raf) draw(); };
+    // What a lane draws arrives on demand: EEG and MEG source estimates (assets/demo/translate/src_<lane>.js) on the cortex of the Encoding
+    // section (assets/demo/encoding/cortex3d.js), fMRI maps drawn beforehand on the flat cortex of the Encoding section's THINGS-fMRI map.
+    const SRC = {}, FLAT = {}; let C3 = null, GLR = null, glFail = false;
+    const isCtx = m => m === 'eeg' || m === 'meg';
+    function want(L) {
+      if (isCtx(L.src) || isCtx(L.tgt)) {
+        if (!C3) C3 = get('assets/demo/encoding/cortex3d.js', 'enc-cortex3d').then(me => { try { GLR = cortexGL(me); } catch (e) { glFail = true; console.error(e); } redraw(); }).catch(e => { glFail = true; console.error(e); redraw(); });
+        if (!SRC[L.key]) SRC[L.key] = get('assets/demo/translate/src_' + L.key + '.js', 'tr-src-' + L.key).then(d => {
+          d.items.forEach(it => ['S', 'P', 'M'].forEach(r => { if (it[r]) it[r] = b64(it[r], Uint8Array); })); SRC[L.key] = d; redraw();
+        }).catch(e => console.error(e));
       }
-      octx.putImageData(oimg, 0, 0);
-      cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.clip(); cx.imageSmoothingEnabled = true; cx.drawImage(off, x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2); cx.restore();
-      cx.strokeStyle = 'rgba(21,22,28,.55)'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
-      cx.beginPath(); cx.moveTo(x - r * 0.12, y - r * 0.99); cx.lineTo(x, y - r * 1.13); cx.lineTo(x + r * 0.12, y - r * 0.99); cx.stroke();
-      const P = LAY[m]; cx.fillStyle = 'rgba(21,22,28,.32)';
-      const ds = m === 'meg' ? 0.7 : 1.1; for (let s = 0; s < P.length / 2; s++) { cx.beginPath(); cx.arc(x + P[2 * s] * r * 0.98, y - P[2 * s + 1] * r * 0.98, ds, 0, 7); cx.fill(); }
-      (marks || []).forEach((s, k) => { cx.strokeStyle = acc; cx.lineWidth = 2; cx.beginPath(); cx.arc(x + P[2 * s] * r * 0.98, y - P[2 * s + 1] * r * 0.98, 4.5, 0, 7); cx.stroke(); cx.fillStyle = acc; cx.font = '600 10px ' + FONT; cx.fillText(k ? 'b' : 'a', x + P[2 * s] * r * 0.98 + 6, y - P[2 * s + 1] * r * 0.98 - 5); });
+      if (L.src === 'fmri' || L.tgt === 'fmri') for (let i = 0; i < L.n; i++) (L.tgt === 'fmri' ? ['pred', 'meas'] : ['src']).forEach(r => {
+        const nm = L.key + '_' + i + '_' + r; if (FLAT[nm]) return;
+        const im = new Image(); im.onload = redraw; im.src = 'assets/demo/translate/flat_' + nm + '.webp' + VQ; FLAT[nm] = im;
+      });
+    }
+    // the half-inflated template cortex in WebGL, as in the Encoding section (same mesh, shading, hot colours, threshold and region borders),
+    // here seen from the side only: left hemisphere on the left, right hemisphere on the right
+    function cortexGL(me) {
+      const GW = 960, GH = 400, glc = el('canvas'); glc.width = GW; glc.height = GH;
+      const gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL');
+      const sh = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+      const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+      const PLACE = 'uniform mat3 R;uniform vec4 tf;vec4 place(vec3 q,float lift){vec3 c=R*q;return vec4(c.x*tf.x+tf.z,c.y*tf.y+tf.w,-c.z*0.45-lift,1.0);}';
+      const surf = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(p,0.0);vN=R*n;vS=s;vV=v;}',
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float lo;' +
+        'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
+        'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;float lit=0.56+0.5*max(dot(n,normalize(vec3(-0.3,0.45,1.0))),0.0);' +
+        'vec3 base=mix(vec3(0.87,0.875,0.89),vec3(0.62,0.625,0.65),smoothstep(-0.12,0.22,vS))*lit;' +
+        'float a=smoothstep(lo,lo+0.1,vV);vec3 col=hot(0.3+0.7*clamp((vV-lo)/(1.0-lo),0.0,1.0))*(0.78+0.22*min(lit,1.0));' +
+        'gl_FragColor=vec4(mix(base,col,a),1.0);}');
+      const line = prog('attribute vec3 p,o;attribute float sd;uniform vec2 px;' + PLACE + 'void main(){vec4 a=place(p,0.004),b=place(o,0.004);vec2 d=(b.xy-a.xy)/px;float l=length(d);' +
+        'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*1.0*px;gl_Position=a;}', 'precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.92);}');
+      const U = (p, n) => gl.getUniformLocation(p, n), A = (p, n) => gl.getAttribLocation(p, n);
+      const buf = (arr, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, usage || gl.STATIC_DRAW); return b; };
+      const N4 = me.n4, N5 = me.n5;
+      const hemis = me.hemis.map(hm => {
+        const P = Float32Array.from(b64(hm.pos, Int16Array), x => x / 32000), T = b64(hm.tri, Uint16Array), S = Float32Array.from(new Int8Array(b64(hm.sulc, Uint8Array).buffer), x => x / 127);
+        const Nn = new Float32Array(P.length);
+        for (let k = 0; k < T.length; k += 3) {
+          const a = 3 * T[k], b = 3 * T[k + 1], c = 3 * T[k + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+          const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+          for (const q_ of [a, b, c]) { Nn[q_] += nx; Nn[q_ + 1] += ny; Nn[q_ + 2] += nz; }
+        }
+        const BP = Float32Array.from(b64(hm.bpos, Int16Array), x => x / 32000), SG = b64(hm.bseg, Uint16Array), ns = SG.length / 2;
+        const lp = new Float32Array(12 * ns), lo = new Float32Array(12 * ns), ld = new Float32Array(4 * ns), li = new Uint16Array(6 * ns);
+        for (let s = 0; s < ns; s++) {
+          const a = SG[2 * s], b = SG[2 * s + 1], ends = [[a, b, 1], [a, b, -1], [b, a, -1], [b, a, 1]];
+          ends.forEach(([u, w, sd], j) => { for (let x = 0; x < 3; x++) { lp[12 * s + 3 * j + x] = BP[3 * u + x]; lo[12 * s + 3 * j + x] = BP[3 * w + x]; } ld[4 * s + j] = sd; });
+          li.set([4 * s, 4 * s + 1, 4 * s + 2, 4 * s, 4 * s + 2, 4 * s + 3], 6 * s);
+        }
+        const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, T, gl.STATIC_DRAW);
+        const lib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, li, gl.STATIC_DRAW);
+        return { P, par: b64(hm.par, Uint16Array), labels: hm.labels, nt: T.length, nl: li.length, v: new Float32Array(N5),
+          bP: buf(P), bN: buf(Nn), bS: buf(S), bV: buf(new Float32Array(N5), gl.DYNAMIC_DRAW), ib, lP: buf(lp), lO: buf(lo), lD: buf(ld), lib };
+      });
+      const aN = A(surf, 'n'), aS = A(surf, 's'), aV = A(surf, 'v'), uR = U(surf, 'R'), uT = U(surf, 'tf'), uLo = U(surf, 'lo');
+      const aO = A(line, 'o'), aD = A(line, 'sd'), lR = U(line, 'R'), lT = U(line, 'tf'), lPx = U(line, 'px');
+      const att = (loc, b, size) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+      // RAS -> screen right, up, towards the viewer: each hemisphere seen from its own side
+      const Rs = [[[0, -1, 0], [0, 0, 1], [-1, 0, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]];
+      let ext = 0; const box = hemis.map((hm, h) => {
+        const R = Rs[h]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let i = 0; i < N5; i += 3) { const p = hm.P.subarray(3 * i, 3 * i + 3), x = R[0][0] * p[0] + R[0][1] * p[1] + R[0][2] * p[2], y = R[1][0] * p[0] + R[1][1] * p[1] + R[1][2] * p[2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        ext = Math.max(ext, (x1 - x0) / (GW * 0.5 * 0.95), (y1 - y0) / (GH * 0.92)); return [(x0 + x1) / 2, (y0 + y1) / 2];
+      });
+      const F = Rs.map((R, h) => ({ R, k: 1 / ext, cx: GW * (0.25 + 0.5 * h) - box[h][0] / ext, cy: GH / 2 + box[h][1] / ext }));
+      return (ctx, x, y, w, h, val) => {          // val: Float32Array of the 2 x 2,562 ico-4 vertices, 0..1 of the top of the scale
+        gl.viewport(0, 0, GW, GH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+        hemis.forEach((hm, hh) => {
+          const f = F[hh], v = hm.v, o = hh * N4;
+          for (let i = 0; i < N4; i++) v[i] = val[o + i];
+          for (let i = N4, q_ = 0; i < N5; i++, q_ += 2) v[i] = (v[hm.par[q_]] + v[hm.par[q_ + 1]]) / 2;
+          const m = new Float32Array([f.R[0][0], f.R[1][0], f.R[2][0], f.R[0][1], f.R[1][1], f.R[2][1], f.R[0][2], f.R[1][2], f.R[2][2]]);
+          const tf = [2 * f.k / GW, 2 * f.k / GH, 2 * f.cx / GW - 1, 1 - 2 * f.cy / GH];
+          gl.useProgram(surf); gl.uniformMatrix3fv(uR, false, m); gl.uniform4fv(uT, tf); gl.uniform1f(uLo, 0.2);
+          att(0, hm.bP, 3); att(aN, hm.bN, 3); att(aS, hm.bS, 1); gl.bindBuffer(gl.ARRAY_BUFFER, hm.bV); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); att(aV, hm.bV, 1);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hm.ib); gl.drawElements(gl.TRIANGLES, hm.nt, gl.UNSIGNED_SHORT, 0);
+          [aN, aS, aV].forEach(a => gl.disableVertexAttribArray(a));
+          gl.useProgram(line); gl.uniformMatrix3fv(lR, false, m); gl.uniform4fv(lT, tf); gl.uniform2f(lPx, 2 / GW, 2 / GH);
+          gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          att(0, hm.lP, 3); att(aO, hm.lO, 3); att(aD, hm.lD, 1); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hm.lib); gl.drawElements(gl.TRIANGLES, hm.nl, gl.UNSIGNED_SHORT, 0);
+          [aO, aD].forEach(a => gl.disableVertexAttribArray(a)); gl.disable(gl.BLEND);
+        });
+        const s = Math.min(w / GW, h / GH), dw = GW * s, dh = GH * s, dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(glc, dx, dy, dw, dh);
+        const fs = Math.round(clamp(20 * s * 1.2, 8.5, 13));
+        const ga = ctx.globalAlpha; ctx.save(); ctx.font = 'bold ' + fs + 'px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        if (dw > 230) hemis.forEach((hm, hh) => {
+          const f = F[hh], R = f.R;
+          for (const l of hm.labels) {
+            const nz = R[2][0] * l.n[0] + R[2][1] * l.n[1] + R[2][2] * l.n[2]; if (nz < 0.3) continue;
+            const px = dx + s * (f.cx + f.k * (R[0][0] * l.p[0] + R[0][1] * l.p[1] + R[0][2] * l.p[2])), py = dy + s * (f.cy - f.k * (R[1][0] * l.p[0] + R[1][1] * l.p[1] + R[1][2] * l.p[2]));
+            ctx.globalAlpha = clamp((nz - 0.3) / 0.25, 0, 1) * ga; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,32,48,.8)'; ctx.strokeText(l.t, px, py); ctx.fillStyle = '#fff'; ctx.fillText(l.t, px, py);
+          }
+        });
+        ctx.restore();
+        ctx.fillStyle = '#7a7e8d'; ctx.font = '10.5px Arial'; ctx.textAlign = 'center'; ctx.fillText('left', dx + dw * 0.25, dy + dh + 10); ctx.fillText('right', dx + dw * 0.75, dy + dh + 10); ctx.textAlign = 'left';
+      };
+    }
+    const VBUF = { S: new Float32Array(5124), P: new Float32Array(5124), M: new Float32Array(5124) };
+    function srcVals(r, ms) {                 // source estimates of the image at time ms (linear between the 40 ms bins)
+      const d = SRC[cur], it = d && d.items ? d.items[img] : null; if (!it || !it[r]) return null;
+      const a = it[r], n = 5124, T = a.length / n, f = clamp(ms / d.ms - 0.5, 0, T - 1), t0 = Math.floor(f), t1 = Math.min(T - 1, t0 + 1), u = f - t0, v = VBUF[r];
+      for (let i = 0; i < n; i++) v[i] = (a[t0 * n + i] * (1 - u) + a[t1 * n + i] * u) / 255;
+      return v;
+    }
+    function hold(c, x, y, w, h, text) {
+      c.fillStyle = '#eef0f4'; c.fillRect(x, y, w, h); c.fillStyle = '#7a7e8d'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText(text, x + w / 2, y + h / 2); c.textAlign = 'left';
+    }
+    const FR = D.flat;                          // frame of the flat maps and the names of the regions on it
+    function flatMap(c, x, y, w, h, nm) {
+      const im = FLAT[nm]; if (!im || !im.complete || !im.naturalWidth) { hold(c, x, y, w, h, 'loading the map'); return; }
+      const s = Math.min(w / FR.w, h / FR.h), dw = FR.w * s, dh = FR.h * s, dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+      c.drawImage(im, dx, dy, dw, dh);
+      if (dw < 200) return;
+      const fs = Math.round(clamp(dw / 34, 8.5, 12.5));
+      c.save(); c.font = 'bold ' + fs + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(30,32,48,.8)'; c.fillStyle = '#fff';
+      const few = dw < 420;                    // small maps: the early areas are too close for all their names
+      FR.labels.forEach(([t, u, v]) => { if (few && (t === 'V2' || t === 'V3')) return; c.strokeText(t, dx + u * dw, dy + v * dh); c.fillText(t, dx + u * dw, dy + v * dh); }); c.restore();
     }
     function arrays(cx, grid, kind, x, y, w, h, vals, marks, acc) {   // the 8 x 8 electrode arrays of V1, V4 and IT, two rows per area
       const P = LAY[grid], K = D.layout[grid === 'arr' ? 'arr_kind' : 'arrN_kind'], areas = [['2', 'V1'], ['3', 'V4'], ['4', 'IT']];
@@ -1285,19 +1378,25 @@
       });
       (marks || []).forEach((s, k) => { const p = pos[s]; if (!p) return; cx.strokeStyle = acc; cx.lineWidth = 2; cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 7); cx.stroke(); cx.fillStyle = acc; cx.font = '600 10px ' + FONT; cx.fillText(k ? 'b' : 'a', p[0] + 6, p[1] - 5); });
     }
-    let ctxBg = null;
-    function flat(cx, x, y, w, h, vals) {     // flat visual cortex of a THINGS-fMRI participant, both hemispheres
-      const s = Math.min(w / 2, h / 1.7), ox = x + w / 2, oy = y + h / 2, C = LAY.ctx, V = LAY.vox, dot = Math.max(1.6, s * 0.028);
-      for (let k = 0; k < C.length / 3; k++) { cx.fillStyle = C[3 * k + 2] > 0.5 ? '#c7c8cd' : '#e4e5e9'; cx.fillRect(ox + C[3 * k] * s - 1.2, oy - C[3 * k + 1] * s - 1.2, 2.4, 2.4); }
-      for (let v = 0; v < V.length / 2; v++) { if (!VHIT[v]) continue; const val = vals[v]; if (val !== val) continue; const a = Math.abs(val); if (a < 0.08) continue; cx.globalAlpha = clamp(0.35 + a, 0, 1); cx.fillStyle = rgb(colOf(val)); cx.fillRect(ox + V[2 * v] * s - dot / 2, oy - V[2 * v + 1] * s - dot / 2, dot, dot); }
-      cx.globalAlpha = 1; cx.fillStyle = '#7a7e8d'; cx.font = '600 10.5px ' + FONT; cx.textAlign = 'center'; cx.fillText('left', ox - s * 0.5, y + h - 2); cx.fillText('right', ox + s * 0.5, y + h - 2); cx.textAlign = 'left';
+    function paint(c, L, m, r, x, y, w, h, marks, acc) {   // one map: r = 'S' (source), 'P' (translation) or 'M' (recording)
+      if (isCtx(m)) {
+        if (glFail) { hold(c, x, y, w, h, 'source maps need WebGL'); return; }
+        const v = GLR && srcVals(r, tms); if (!v) { hold(c, x, y, w, h, 'loading the source estimates'); return; }
+        GLR(c, x, y, w, h - 12, v);
+      } else if (m === 'fmri') flatMap(c, x, y, w, h, L.key + '_' + img + '_' + { S: 'src', P: 'pred', M: 'meas' }[r]);
+      else {
+        const vals = r === 'S' ? frameVals(L.S, img, L.sC, L.sT, L.ws, tms, null) : frameVals(r === 'P' ? L.P : L.M, img, L.tC, L.tT, L.wt, tms, L.REL);
+        arrays(c, r === 'S' && L.key === 'mua2mua' ? 'arrN' : 'arr', null, x, y, w, h, vals, marks, acc);
+      }
     }
-    function map(cx, m, side, x, y, w, h, vals, marks, acc) {
-      if (m === 'eeg' || m === 'meg') { const r = Math.min(w, h - 6) / 2 * 0.86; head(cx, m, x + w / 2, y + h / 2 + r * 0.06, r, vals, marks, acc); }
-      else if (m === 'fmri') flat(cx, x, y, w, h, vals);
-      else arrays(cx, side, null, x, y, w, h, vals, marks, acc);
+    function legend(c, m, x, y) {               // the colour scale of the map, at the top right
+      if (!(isCtx(m) || m === 'fmri')) return;
+      const w = 54, lo = m === 'fmri' ? '≤ mean' : 'low', g = c.createLinearGradient(x - w, 0, x, 0);
+      [[0, '#000'], [0.365, '#f00'], [0.746, '#ff0'], [1, '#fff']].forEach(([o, col]) => g.addColorStop(o, col));
+      c.font = '10px Arial'; c.fillStyle = '#7a7e8d'; c.textAlign = 'right'; c.fillText('high', x, y + 8); const tw = c.measureText('high').width;
+      c.fillStyle = g; c.fillRect(x - tw - 6 - w, y + 2, w, 7); c.strokeStyle = 'rgba(21,22,28,.25)'; c.lineWidth = 0.6; c.strokeRect(x - tw - 6 - w, y + 2, w, 7);
+      c.fillStyle = '#7a7e8d'; c.fillText(lo, x - tw - 12 - w, y + 8); c.textAlign = 'left';
     }
-    const FONT = getComputedStyle(document.documentElement).getPropertyValue('--display') || 'Arial';
     function fit(cv) {
       const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
@@ -1313,44 +1412,54 @@
       for (let k = 0; k <= n; k++) { const t = k / n, v = clamp(f(t), -1.25, 1.25); const px = x + t * w, py = y + h / 2 - v * h / 2.6; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
       cx.stroke(); cx.setLineDash([]);
     }
-    let LY = {};
+    // heights: a map keeps its shape (cortex 2.4 : 1, flat map 680 : 530, arrays two rows); translation above recording; the source pane is as tall as the target pane on a wide screen
+    const TR = 104, CXR = 1 / 2.4;
+    function heights() {
+      const L = lane(cur), narrow = root.clientWidth < 760, wi = cvIn.clientWidth - 16, wo = cvOut.clientWidth - 16;
+      const one = (m, w) => isCtx(m) ? w * CXR + 12 : m === 'fmri' ? Math.min(w * 530 / 680, narrow ? 300 : 340) : (narrow ? 150 : 220);
+      const tm = L.tgt === 'fmri' ? 2 * Math.min(wo * 530 / 680, narrow ? 250 : 275) + 18 : isCtx(L.tgt) ? 2 * one(L.tgt, wo) + 18 : (narrow ? 210 : 240);
+      const ho = 22 + tm + (L.tT ? TR + 6 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 96 : 6);
+      return { ho: Math.round(ho), hi: Math.round(hi0), tm: tm, sm: one(L.src, wi) };
+    }
     function layout() {
-      const L = lane(cur), narrow = root.clientWidth < 760; root.classList.toggle('narrow', narrow);
-      const hasT = !!L.tT, hasS = !!L.sT;
-      cvIn.style.height = (narrow ? (hasS ? 270 : 220) : 350) + 'px'; cvOut.style.height = (narrow ? (hasT ? 320 : 220) : 350) + 'px';
-      LY = { narrow: narrow };
+      root.classList.toggle('narrow', root.clientWidth < 760);
+      const H = heights(); cvOut.style.height = H.ho + 'px'; cvIn.style.height = H.hi + 'px';
+    }
+    const NAMES = D.layout.names;
+    function chName(L, ch) {
+      if (isCtx(L.tgt)) return NAMES[L.tgt][ch].replace(/-\d+$/, '');
+      const K = D.layout.arr_kind[ch]; return ({ 2: 'V1', 3: 'V4', 4: 'IT' })[K] + ' · ' + (L.pick[img].ch[0] === ch ? 'a' : 'b');
     }
     function draw() {
       const L = lane(cur), p = L.pick[img], k = performance.now() - born, grow = STILL ? 1 : ease(k / 450);
       // source
-      let [c, w, h] = fit(cvIn); const th = L.sT ? 78 : 0, mh = h - th - (L.sT ? 22 : 6);
-      const sv = frameVals(L.S, img, L.sC, L.sT, L.ws, tms, null);
-      map(c, L.src, L.key === 'mua2mua' ? 'arrN' : 'arr', 8, 4, w - 16, mh, sv, null, ACC[L.src]);
+      let [c, w, h] = fit(cvIn); const th = L.sT ? 80 : 0, mh = heights().sm;     // the map at the top, its time courses right below
+      legend(c, L.src, w - 8, 2);
+      paint(c, L, L.src, 'S', 8, 18, w - 16, mh, null, ACC[L.src]);
       if (L.sT) {
-        const y0 = h - th - 12, nC = L.sC, stepC = Math.max(1, Math.floor(nC / 48));
+        const y0 = 18 + mh + 22, nC = L.sC, stepC = Math.max(1, Math.floor(nC / 48));
         axis(c, 8, y0, w - 16, th - 8, L.ws, tms);
         for (let ch = 0; ch < nC; ch += stepC) line(c, t => at(L.S, img, nC, L.sT, L.ws, ch, t * L.ws), Math.min(L.sT * 2, 120), 8, y0, w - 16, th - 8, 'rgba(' + hex(ACC[L.src]).join(',') + ',.22)', 1);
+        c.fillStyle = '#7a7e8d'; c.font = '10px Arial'; c.fillText('every channel', 8, y0 - 6);
       }
-      // target: translation and recording side by side, then the time courses of two sensors
-      [c, w, h] = fit(cvOut); const tth = L.tT ? 96 : 0, gap = 14, mh2 = h - tth - (L.tT ? 40 : 22), half = (w - 16 - gap) / 2;
-      const pv = frameVals(L.P, img, L.tC, L.tT, L.wt, tms, L.REL), mv = frameVals(L.M, img, L.tC, L.tT, L.wt, tms, L.REL);
-      const grid = 'arr'; const marks = p ? p.ch : null;
-      const stack = L.tgt === 'mua' || L.tgt === 'lfp';      // electrode arrays are wide: translation above recording
-      const R1 = stack ? [8, 16, w - 16, mh2 / 2 - 8] : [8, 18, half, mh2], R2 = stack ? [8, 16 + mh2 / 2 + 8, w - 16, mh2 / 2 - 8] : [8 + half + gap, 18, half, mh2];
-      c.save(); c.globalAlpha = grow; map(c, L.tgt, grid, R1[0], R1[1], R1[2], R1[3], pv, marks, ACC[L.tgt]); c.restore();
-      map(c, L.tgt, grid, R2[0], R2[1], R2[2], R2[3], mv, marks, '#15161c');
+      // target: the translation and the recording, then the time courses of two channels
+      [c, w, h] = fit(cvOut); const H = heights(), tm = H.tm, gap = 14, half = (w - 16 - gap) / 2, marks = p ? p.ch : null;
+      const side = false, rh = (tm - 18) / 2;
+      const R1 = side ? [8, 22, half, tm] : [8, 22, w - 16, rh], R2 = side ? [8 + half + gap, 22, half, tm] : [8, 22 + rh + 18, w - 16, rh];
+      legend(c, L.tgt, w - 8, 2);
+      c.save(); c.globalAlpha = grow; paint(c, L, L.tgt, 'P', R1[0], R1[1], R1[2], R1[3], marks, ACC[L.tgt]); c.restore();
+      paint(c, L, L.tgt, 'M', R2[0], R2[1], R2[2], R2[3], marks, '#15161c');
       c.font = '700 12px ' + FONT;
-      if (stack) { c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', 8, R1[1] - 3); c.fillStyle = '#474a58'; c.fillText('Recorded', 8, R2[1] - 3); }
-      else { c.textAlign = 'center'; c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', R1[0] + half / 2, 12); c.fillStyle = '#474a58'; c.fillText('Recorded', R2[0] + half / 2, 12); c.textAlign = 'left'; }
-      if (!STILL && k < 450) { const sx = R1[0] + R1[2] * ease(k / 450); c.fillStyle = 'rgba(248,249,251,.8)'; c.fillRect(sx, R1[1], R1[0] + R1[2] - sx, R1[3]); }
+      if (!side) { c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', 8, R1[1] - 6); c.fillStyle = '#474a58'; c.fillText('Recorded', 8, R2[1] - 6); }
+      else { c.textAlign = 'center'; c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', R1[0] + half / 2, 14); c.fillStyle = '#474a58'; c.fillText('Recorded', R2[0] + half / 2, 14); c.textAlign = 'left'; }
       if (L.tT && p) {
-        const y0 = h - tth - 6, hh = (tth - 18) / 2;
+        const y0 = 22 + tm + 14, hh = (TR - 30) / 2, x0 = isCtx(L.tgt) ? 46 : 40;
         p.ch.forEach((ch, j) => {
-          const yy = y0 + j * (hh + 10);
-          axis(c, 22, yy, w - 30, hh, L.wt, tms); c.fillStyle = j ? '#15161c' : '#15161c'; c.font = '600 10px ' + FONT; c.fillText(j ? 'b' : 'a', 8, yy + hh / 2 + 4);
-          line(c, t => at(L.M, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, 22, yy, w - 30, hh, 'rgba(21,22,28,.45)', 1.6);
-          c.save(); c.beginPath(); c.rect(22, yy - 10, (w - 30) * grow, hh + 20); c.clip();
-          line(c, t => at(L.P, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, 22, yy, w - 30, hh, ACC[L.tgt], 2.2); c.restore();
+          const yy = y0 + j * (hh + 14);
+          axis(c, x0, yy, w - x0 - 8, hh, L.wt, tms); c.fillStyle = '#474a58'; c.font = '600 10.5px ' + FONT; c.fillText(chName(L, ch), 8, yy + hh / 2 + 4);
+          line(c, t => at(L.M, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, x0, yy, w - x0 - 8, hh, 'rgba(21,22,28,.45)', 1.6);
+          c.save(); c.beginPath(); c.rect(x0, yy - 10, (w - x0 - 8) * grow, hh + 20); c.clip();
+          line(c, t => at(L.P, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, x0, yy, w - x0 - 8, hh, ACC[L.tgt], 2.2); c.restore();
         });
       }
       const wmax = W(); if (wmax) { const tv = Math.round(Math.min(tms, wmax)); range.value = String(tv); clock.textContent = tv + ' ms'; range.setAttribute('aria-valuetext', tv + ' ms after image onset'); }
