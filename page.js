@@ -967,6 +967,7 @@
     for (i = 0; i < 1100; i++) { z = -1 + 2 * Math.random(); y = (1 - z) / 2 * (Math.random() < 0.5 ? 1 : -1); var xm = Math.sqrt(Math.max(0, 1 - y * y)); FORM.push([(2 * Math.random() - 1) * xm, y, z]); }
     var base = [], rim = [], ridge = []; for (i = 0; i <= 96; i++) { th = i / 96 * 6.2832; base.push([Math.cos(th), Math.sin(th), -1]); rim.push([Math.cos(th), Math.sin(th), 1 - 2 * Math.abs(Math.sin(th))]); }
     for (i = 0; i <= 16; i++) ridge.push([-1 + i / 8, 0, 1]); EDGE = [base, rim, ridge];
+    var HULL = []; for (i = 0; i < 360; i++) { th = i / 360 * 6.2832; HULL.push([Math.cos(th), Math.sin(th), -1], [Math.cos(th), Math.sin(th), 1 - 2 * Math.abs(Math.sin(th))]); }   // every extreme point of the solid is on one of these two curves
     var GRAD = ['#2a78d6', '#9460c9', '#dd4f8c', '#eb6834'].map(hex);
     var gcol = function (u) { u = clamp(u, 0, 0.999) * 3; var k = u | 0; return mix(GRAD[k], GRAD[k + 1], u - k); };
 
@@ -991,11 +992,10 @@
       return function (p) { var X = ca * p[0] + sa * p[2], Z = -sa * p[0] + ca * p[2], Y = p[1]; var Y2 = cb * Y - sb * Z, Z2 = sb * Y + cb * Z; return [X, Y2, Z2]; };
     }
     function path(k, u) {                                              // from the edge of the form to the recording k
-      var P = L.P[k], F0 = L.form, a = Math.atan2(P[1] - F0[1], P[0] - F0[0]), x0 = F0[0] + Math.cos(a) * L.rF * 1.25, y0 = F0[1] + Math.sin(a) * L.rF * 1.25;
-      // wide: straight across to the inner side of the recording; narrow: down the gap between the two columns, then into its inner side
+      var P = L.P[k], F0 = L.form, x0 = L.A[k][0], y0 = L.A[k][1];
+      // wide: across to the inner side of the recording; narrow: down from the foot of the form, then into the inner side
       var x1 = P[0] + (P[0] < F0[0] ? 1 : -1) * L.ps * (L.wide ? 1.25 : 1.08), y1 = P[1];
-      var mx = L.wide ? (x0 + x1) / 2 : F0[0], my = y1;
-      if (!L.wide) { x0 = F0[0]; y0 = F0[1] + L.rF * 1.15; }
+      var mx = L.wide ? (x0 + x1) / 2 : F0[0], my = y1;   // narrow: bends into the gap between the two columns
       return [(1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * my + u * u * y1];
     }
 
@@ -1005,6 +1005,14 @@
       var t = STILL ? 4 : Math.max(0, (now - t0) / 1000), act = held >= 0 ? held : Math.floor(t / PER) % fields.length, ph = held >= 0 ? 0.5 : (t / PER) % 1;
       ctx.clearRect(0, 0, W, H);
       var F0 = L.form, rf = L.rF, R = rot(t), k, j, f, P;
+      var proj = function (q) { var pf = 1 / (1 - 0.16 * q[2]); return [F0[0] + rf * q[0] * pf, F0[1] - rf * q[1] * pf]; };
+      // where each thread leaves the form: the point of its outline furthest towards the recording (straight down on narrow screens)
+      var HS = HULL.map(function (p) { return proj(R(p)); }); L.A = [];
+      for (k = 0; k < fields.length; k++) {
+        P = L.P[k]; var tx = L.wide ? P[0] + (P[0] < F0[0] ? 1 : -1) * L.ps * 1.25 - F0[0] : 0, ty = L.wide ? P[1] - F0[1] : 1, best = -1e9, bi = 0;
+        for (j = 0; j < HS.length; j++) { var d = (HS[j][0] - F0[0]) * tx + (HS[j][1] - F0[1]) * ty; if (d > best) { best = d; bi = j; } }
+        L.A[k] = HS[bi];
+      }
       // threads from the form to every recording; the one in the light, brighter, with light running along it
       for (k = 0; k < fields.length; k++) {
         f = fields[k]; var on = k === act; ctx.beginPath();
@@ -1043,7 +1051,7 @@
       // the form: a soft shadow under it, its surface as dots, its edges as lines, coloured along the gradient of the name
       var sh = ctx.createRadialGradient(F0[0], F0[1] + rf * 1.32, 0, F0[0], F0[1] + rf * 1.32, rf * 1.1); sh.addColorStop(0, 'rgba(40,40,80,0.13)'); sh.addColorStop(1, 'rgba(40,40,80,0)');
       ctx.save(); ctx.translate(F0[0], F0[1] + rf * 1.32); ctx.scale(1, 0.22); ctx.translate(-F0[0], -(F0[1] + rf * 1.32)); ctx.fillStyle = sh; ctx.fillRect(F0[0] - rf * 1.2, F0[1] + rf * 0.2, rf * 2.4, rf * 2.3); ctx.restore();
-      var ac = fields[act].rgb, glow = ctx.createRadialGradient(F0[0], F0[1], 0, F0[0], F0[1], rf * 1.6); glow.addColorStop(0, rgba(ac, 0.08)); glow.addColorStop(1, rgba(ac, 0)); ctx.fillStyle = glow; ctx.fillRect(F0[0] - rf * 1.7, F0[1] - rf * 1.7, rf * 3.4, rf * 3.4);
+      var ac = fields[act].rgb, glow = ctx.createRadialGradient(F0[0], F0[1], 0, F0[0], F0[1], rf * 1.6); glow.addColorStop(0, rgba(ac, 0.16)); glow.addColorStop(1, rgba(ac, 0)); ctx.fillStyle = glow; ctx.fillRect(F0[0] - rf * 1.7, F0[1] - rf * 1.7, rf * 3.4, rf * 3.4);
       for (i = 0; i < FORM.length; i++) {
         var q = R(FORM[i]), pf = 1 / (1 - 0.16 * q[2]), sx = F0[0] + rf * q[0] * pf, sy = F0[1] - rf * q[1] * pf, lit = 0.45 + 0.55 * (q[2] * 0.5 + 0.5);
         ctx.fillStyle = rgba(gcol((q[0] + 1) / 2), 0.32 * lit); ctx.fillRect(sx - 0.8, sy - 0.8, 1.6, 1.6);
@@ -1056,6 +1064,8 @@
           ctx.beginPath(); ctx.moveTo(F0[0] + rf * A[0] * pa, F0[1] - rf * A[1] * pa); ctx.lineTo(F0[0] + rf * B[0] * pb, F0[1] - rf * B[1] * pb); ctx.stroke();
         }
       });
+      var An = L.A[act]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(An[0], An[1], 4.6, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = rgb(fields[act].rgb); ctx.beginPath(); ctx.arc(An[0], An[1], 3.2, 0, 6.2832); ctx.fill();
       if (!STILL) requestAnimationFrame(frame);
     }
 
