@@ -1105,6 +1105,276 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; }).observe(root);
     layout(); requestAnimationFrame(frame); root.classList.add('ready');
   }
+  // Brain Translate. One recording in, another recording out: the conversions of the paper (Fig. 4), per test image.
+  // Data: assets/demo/translate.js (_build/make_translate_server.py, read-out of the paper's dumps; nothing is computed here).
+  function Translate(root, D) {
+    const q = s => $(s, root), all = s => $$(s, root);
+    const ACC = { eeg: '#2a78d6', meg: '#eb6834', fmri: '#d4452c', mua: '#1baf7a', lfp: '#9460c9' };
+    const NAME = { eeg: 'EEG', meg: 'MEG', fmri: 'fMRI', mua: 'MUA', lfp: 'LFP' };
+    const SPEC = { eeg: 'human', meg: 'human', fmri: 'human', mua: 'macaque', lfp: 'macaque' };
+    const ORDER = ['eeg', 'meg', 'fmri', 'mua', 'lfp'];
+    const LANE = {};                       // 'src>tgt' -> lane key
+    Object.keys(D.lanes).forEach(k => { const L = D.lanes[k]; LANE[L.src + '>' + L.tgt] = k; });
+    const REV = { eeg2eeg: 'eeg2eeg', meg2meg: 'meg2meg', mua2mua: 'mua2mua', meg2fmri: 'fmri2meg', fmri2meg: 'meg2fmri', mua2lfp: 'lfp2mua', lfp2mua: 'mua2lfp' };
+    // who is on each side (the model and the people are those of the paper's dumps)
+    const WHO_IN = {
+      eeg2eeg: n => 'mean of ' + n + ' other people', meg2meg: n => 'mean of ' + n + ' other people', mua2mua: () => 'another monkey',
+      meg2fmri: n => 'mean of ' + n + ' people', fmri2meg: n => 'one of the ' + n + ' source people', mua2lfp: () => 'first half of the repeats', lfp2mua: () => 'first half of the repeats'
+    };
+    const WHO_OUT = {
+      eeg2eeg: 'a person absent from pretraining', meg2meg: 'a person absent from pretraining', mua2mua: 'a monkey absent from pretraining',
+      meg2fmri: 'another person', fmri2meg: 'another person', mua2lfp: 'same monkey, other half of the repeats', lfp2mua: 'same monkey, other half of the repeats'
+    };
+    const NOTE = {
+      eeg2eeg: 'The EEG of eight people, averaged, becomes the EEG of a ninth person whom the model never saw in pretraining. A linear read-out to that person’s 63 sensors is fitted on their training images; the test images are new to it.',
+      meg2meg: 'The MEG of three people, averaged, becomes the MEG of a fourth person whom the model never saw in pretraining. A linear read-out to that person’s 271 sensors is fitted on their training images; the test images are new to it.',
+      mua2mua: 'The MUA of one monkey becomes the MUA of another monkey that the model never saw in pretraining, neither its MUA nor its LFP. A linear read-out to its 1,024 electrodes is fitted on its training images; the test images are new to it.',
+      meg2fmri: 'The MEG of four people, a time course, becomes one fMRI response pattern of another person: from milliseconds to the slow blood signal, from sensors outside the head to voxels in visual cortex.',
+      fmri2meg: 'The fMRI of three people becomes the MEG time course of another person. fMRI holds one pattern per image, so the whole millisecond time course comes out of the model; the source map shows one of the three people.',
+      mua2lfp: 'Spiking activity (MUA) becomes the local field potential (LFP) of the same electrodes. Source and recording come from separate halves of the repeats of each image, so the recording on the right never went in.',
+      lfp2mua: 'The local field potential (LFP) becomes the spiking activity (MUA) of the same electrodes. Source and recording come from separate halves of the repeats of each image, so the recording on the right never went in.'
+    };
+    // decoded data
+    const bits = (s, n) => { const b = b64(s, Uint8Array), o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = (b[i >> 3] >> (7 - (i & 7))) & 1; return o; };
+    const f32 = s => b64(s, Float32Array);
+    const LAY = { eeg: f32(D.layout.eeg), meg: f32(D.layout.meg), arr: f32(D.layout.arr), arrN: f32(D.layout.arrN), vox: f32(D.layout.vox), ctx: f32(D.layout.ctx) };
+    const VHIT = bits(D.layout.vox_hit, LAY.vox.length / 2);
+    const lanes = {};
+    function lane(k) {
+      if (lanes[k]) return lanes[k];
+      const L = D.lanes[k], nt = L.tshape.reduce((a, b) => a * b, 1);
+      const o = Object.assign({ key: k }, L, { P: i8(L.pred), M: i8(L.meas), S: i8(L.srcv), REL: bits(L.rel, nt) });
+      o.nt = nt; o.ns = L.sshape.reduce((a, b) => a * b, 1); o.n = L.r.length;
+      o.tT = L.tshape.length > 1 ? L.tshape[1] : 0; o.sT = L.sshape.length > 1 ? L.sshape[1] : 0;
+      o.tC = L.tshape[0]; o.sC = L.sshape[0];
+      // per image: the target time bin where the RECORDED pattern is strongest, and the two reliable channels with the largest positive and negative value there
+      o.pick = [];
+      for (let i = 0; i < o.n; i++) {
+        if (!o.tT) { o.pick.push(null); continue; }
+        let best = -1, tb = 0;
+        for (let t = 0; t < o.tT; t++) { let s = 0, c = 0; for (let ch = 0; ch < o.tC; ch++) if (o.REL[ch * o.tT + t]) { const v = o.M[(i * o.tC + ch) * o.tT + t]; s += v * v; c++; } s = c ? s / c : 0; if (s > best) { best = s; tb = t; } }
+        let hi = -1e9, lo = 1e9, ch1 = 0, ch2 = 0;
+        for (let ch = 0; ch < o.tC; ch++) if (o.REL[ch * o.tT + tb]) { const v = o.M[(i * o.tC + ch) * o.tT + tb]; if (v > hi) { hi = v; ch1 = ch; } if (v < lo) { lo = v; ch2 = ch; } }
+        o.pick.push({ tb: tb, ch: [ch1, ch2] });
+      }
+      return (lanes[k] = o);
+    }
+    // ------------------------------------------------------------------ colours
+    const DIVS = [[0, [33, 92, 168]], [0.25, [103, 160, 207]], [0.5, [244, 244, 241]], [0.75, [235, 128, 96]], [1, [174, 28, 42]]];
+    const LUT = []; for (let i = 0; i < 256; i++) { const x = i / 255; let k = 0; while (k < DIVS.length - 2 && x > DIVS[k + 1][0]) k++; LUT.push(mix(DIVS[k][1], DIVS[k + 1][1], clamp((x - DIVS[k][0]) / (DIVS[k + 1][0] - DIVS[k][0]), 0, 1))); }
+    const colOf = v => LUT[clamp(Math.round((v * 0.5 + 0.5) * 255), 0, 255)];       // v in -1..1
+    const NA = [214, 216, 222];
+    // ------------------------------------------------------------------ state
+    let cur = 'meg2fmri', img = 0, tms = 0, playing = !STILL, visible = false, last = 0, born = 0, raf = 0, dragging = false;
+    const cvIn = q('.tr-in canvas'), cvOut = q('.tr-out canvas'), range = q('.tr-time'), clock = q('.tr-clock'), play = q('.tr-play');
+    const pillsIn = q('.tr-lang[data-side=src] .tr-pills'), pillsOut = q('.tr-lang[data-side=tgt] .tr-pills'), strip = q('.tr-imgs');
+    const W = () => { const L = lane(cur); return Math.max(L.tT ? L.wt : 0, L.sT ? L.ws : 0); };
+    // ------------------------------------------------------------------ the language bar
+    function pill(m, side) {
+      const b = el('button', 'tr-pill'); b.type = 'button'; b.dataset.m = m; b.style.setProperty('--a', ACC[m]);
+      b.innerHTML = '<b>' + NAME[m] + '</b><small>' + SPEC[m] + '</small>';
+      b.addEventListener('click', () => side === 'src' ? pickSrc(m) : pickTgt(m));
+      return b;
+    }
+    ORDER.forEach(m => { pillsIn.appendChild(pill(m, 'src')); pillsOut.appendChild(pill(m, 'tgt')); });
+    function targets(s) { return ORDER.filter(m => LANE[s + '>' + m]); }
+    function pickSrc(m) {
+      const L = lane(cur); if (m === L.src) return;
+      const t = LANE[m + '>' + L.tgt] ? L.tgt : targets(m)[0]; if (!t) return;
+      go(LANE[m + '>' + t]);
+    }
+    function pickTgt(m) { const k = LANE[lane(cur).src + '>' + m]; if (k && k !== cur) go(k); }
+    q('.tr-swap').addEventListener('click', function () { this.classList.toggle('turned'); go(REV[cur]); });
+    function bar() {
+      const L = lane(cur), ok = targets(L.src);
+      all('.tr-lang[data-side=src] .tr-pill').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.m === L.src)); b.disabled = !targets(b.dataset.m).length; });
+      all('.tr-lang[data-side=tgt] .tr-pill').forEach(b => {
+        const on = ok.indexOf(b.dataset.m) >= 0; b.disabled = !on; b.setAttribute('aria-pressed', String(b.dataset.m === L.tgt));
+        b.title = on ? '' : 'No ' + NAME[L.src] + ' → ' + NAME[b.dataset.m] + ' examples on this page yet';
+      });
+      root.style.setProperty('--ain', ACC[L.src]); root.style.setProperty('--aout', ACC[L.tgt]);
+    }
+    // ------------------------------------------------------------------ images
+    function thumbs() {
+      const L = lane(cur); strip.replaceChildren();
+      L.pic.forEach((p, i) => {
+        const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', L.concept[i].replace(/_/g, ' ') + ', r = ' + L.r[i].toFixed(2));
+        b.setAttribute('aria-pressed', String(i === img));
+        const im = el('img'); im.src = 'assets/demo/pic/' + p; im.alt = ''; im.loading = 'lazy'; b.appendChild(im);
+        b.addEventListener('click', () => { if (i !== img) { img = i; fresh(); } });
+        strip.appendChild(b);
+      });
+    }
+    function go(k) {
+      const old = lane(cur).concept[img]; cur = k; const L = lane(cur), j = L.concept.indexOf(old);
+      img = j >= 0 ? j : 0; bar(); thumbs(); fresh();
+    }
+    function fresh() {
+      const L = lane(cur), w = W();
+      all('.tr-imgs button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === img)));
+      q('.tr-in .tr-who').innerHTML = '<b>' + NAME[L.src] + '</b> · ' + SPEC[L.src] + ', ' + WHO_IN[cur](L.n_src);
+      q('.tr-out .tr-who').innerHTML = '<b>' + NAME[L.tgt] + '</b> · ' + SPEC[L.tgt] + ', ' + WHO_OUT[cur];
+      q('.tr-stim img').src = 'assets/demo/pic/' + L.pic[img]; q('.tr-stim span').textContent = L.concept[img].replace(/_/g, ' ');
+      const rk = L.rank[img], nm = L.n_test;
+      q('.tr-score').innerHTML = '<b>r = ' + L.r[img].toFixed(2) + '</b><span>' + (rk === 1 ? 'the best' : 'number ' + rk) + ' of ' + nm + ' test images · median ' + L.r_median.toFixed(2) + '</span>';
+      q('.tr-note').textContent = NOTE[cur];
+      const tl = q('.tr-timeline'); tl.hidden = !w;
+      range.max = String(w || 1);
+      if (w) q('.tr-slow').textContent = 'played ' + Math.round(4200 / w) + '\u00d7 slower than real time';
+      if (w && (STILL || !playing)) { const p = L.pick[img]; tms = p ? (p.tb + 0.5) * L.wt / L.tT : w * 0.3; }
+      if (!w) tms = 0;
+      born = performance.now(); layout(); draw(); kick();
+    }
+    // ------------------------------------------------------------------ geometry and drawing
+    const G = 64; const off = document.createElement('canvas'); off.width = off.height = G; const octx = off.getContext('2d'); const oimg = octx.createImageData(G, G);
+    const IDW = {};
+    function idw(m) {                    // per pixel of a G x G grid inside the head: the 4 nearest sensors and their weights
+      if (IDW[m]) return IDW[m];
+      const P = LAY[m], n = P.length / 2, idx = new Int32Array(G * G * 4).fill(-1), wt = new Float32Array(G * G * 4);
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const px = (x + 0.5) / G * 2.2 - 1.1, py = 1.1 - (y + 0.5) / G * 2.2; if (px * px + py * py > 1.1 * 1.1) continue;
+        const bd = [1e9, 1e9, 1e9, 1e9], bi = [-1, -1, -1, -1];
+        for (let s = 0; s < n; s++) { const dx = P[2 * s] - px, dy = P[2 * s + 1] - py, d2 = dx * dx + dy * dy; if (d2 < bd[3]) { let k = 3; while (k > 0 && d2 < bd[k - 1]) { bd[k] = bd[k - 1]; bi[k] = bi[k - 1]; k--; } bd[k] = d2; bi[k] = s; } }
+        let sw = 0; for (let k = 0; k < 4; k++) { const w_ = 1 / (bd[k] + 0.002); wt[(y * G + x) * 4 + k] = w_; sw += w_; idx[(y * G + x) * 4 + k] = bi[k]; }
+        for (let k = 0; k < 4; k++) wt[(y * G + x) * 4 + k] /= sw;
+      }
+      return (IDW[m] = { idx: idx, wt: wt, n: n });
+    }
+    // value of channel c of image i at time ms (linear between bins); arr int8 [n, C, T]
+    function at(arr, i, C, T, win, c, ms) {
+      const f = clamp(ms / win * T - 0.5, 0, T - 1), t0 = Math.floor(f), t1 = Math.min(T - 1, t0 + 1), a = f - t0, o = (i * C + c) * T;
+      return (arr[o + t0] * (1 - a) + arr[o + t1] * a) / 127;
+    }
+    function frameVals(arr, i, C, T, win, ms, rel) {   // one pattern (Float32Array C), NaN where unreliable
+      const v = new Float32Array(C);
+      for (let c = 0; c < C; c++) {
+        if (!T) { v[c] = rel && !rel[c] ? NaN : arr[i * C + c] / 127; continue; }
+        const f = clamp(ms / win * T - 0.5, 0, T - 1), t0 = Math.round(f);
+        v[c] = rel && !rel[c * T + t0] ? NaN : at(arr, i, C, T, win, c, ms);
+      }
+      return v;
+    }
+    function head(cx, m, x, y, r, vals, marks, acc) {   // scalp map of EEG or MEG
+      const I = idw(m), d = oimg.data;
+      for (let p = 0; p < G * G; p++) {
+        const o = p * 4; if (I.idx[o] < 0) { d[o + 3] = 0; continue; }
+        let s = 0, sw = 0; for (let k = 0; k < 4; k++) { const v = vals[I.idx[o + k]]; if (v === v) { s += v * I.wt[o + k]; sw += I.wt[o + k]; } }
+        const c = sw > 0 ? colOf(s / sw) : NA; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
+      octx.putImageData(oimg, 0, 0);
+      cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.clip(); cx.imageSmoothingEnabled = true; cx.drawImage(off, x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2); cx.restore();
+      cx.strokeStyle = 'rgba(21,22,28,.55)'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+      cx.beginPath(); cx.moveTo(x - r * 0.12, y - r * 0.99); cx.lineTo(x, y - r * 1.13); cx.lineTo(x + r * 0.12, y - r * 0.99); cx.stroke();
+      const P = LAY[m]; cx.fillStyle = 'rgba(21,22,28,.32)';
+      const ds = m === 'meg' ? 0.7 : 1.1; for (let s = 0; s < P.length / 2; s++) { cx.beginPath(); cx.arc(x + P[2 * s] * r * 0.98, y - P[2 * s + 1] * r * 0.98, ds, 0, 7); cx.fill(); }
+      (marks || []).forEach((s, k) => { cx.strokeStyle = acc; cx.lineWidth = 2; cx.beginPath(); cx.arc(x + P[2 * s] * r * 0.98, y - P[2 * s + 1] * r * 0.98, 4.5, 0, 7); cx.stroke(); cx.fillStyle = acc; cx.font = '600 10px ' + FONT; cx.fillText(k ? 'b' : 'a', x + P[2 * s] * r * 0.98 + 6, y - P[2 * s + 1] * r * 0.98 - 5); });
+    }
+    function arrays(cx, grid, kind, x, y, w, h, vals, marks, acc) {   // the 8 x 8 electrode arrays of V1, V4 and IT, two rows per area
+      const P = LAY[grid], K = D.layout[grid === 'arr' ? 'arr_kind' : 'arrN_kind'], areas = [['2', 'V1'], ['3', 'V4'], ['4', 'IT']];
+      const cols = areas.map(a => Math.ceil(K.filter(k => k === a[0]).length / 128)), tc = cols.reduce((a, b) => a + b, 0), gA = 14, gT = 3, lab = 16;
+      const tile = Math.min((w - gA * 2 - gT * (tc - 3)) / tc, (h - lab - gT) / 2), cell = tile / 8;
+      let x0 = x + (w - (tc * tile + gT * (tc - 3) + gA * 2)) / 2; const by = y + (h - lab - 2 * tile - gT) / 2, pos = {};
+      areas.forEach((a, j) => {
+        const first = K.indexOf(a[0]), bw = cols[j] * tile + gT * (cols[j] - 1);
+        for (let s = first; s < K.length && K[s] === a[0]; s++) {
+          const ai = Math.floor((s - first) / 64), px = x0 + (ai % cols[j]) * (tile + gT) + Math.round(P[2 * s] * 7) * cell, py = by + Math.floor(ai / cols[j]) * (tile + gT) + (7 - Math.round(P[2 * s + 1] * 7)) * cell;
+          const v = vals[s]; cx.fillStyle = rgb(v === v ? colOf(v) : NA); cx.fillRect(px, py, Math.max(1, cell * 0.86), Math.max(1, cell * 0.86)); pos[s] = [px + cell * 0.43, py + cell * 0.43];
+        }
+        cx.fillStyle = '#7a7e8d'; cx.font = '600 10.5px ' + FONT; cx.textAlign = 'center'; cx.fillText(a[1], x0 + bw / 2, by + 2 * tile + gT + 13); cx.textAlign = 'left';
+        x0 += bw + gA;
+      });
+      (marks || []).forEach((s, k) => { const p = pos[s]; if (!p) return; cx.strokeStyle = acc; cx.lineWidth = 2; cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 7); cx.stroke(); cx.fillStyle = acc; cx.font = '600 10px ' + FONT; cx.fillText(k ? 'b' : 'a', p[0] + 6, p[1] - 5); });
+    }
+    let ctxBg = null;
+    function flat(cx, x, y, w, h, vals) {     // flat visual cortex of a THINGS-fMRI participant, both hemispheres
+      const s = Math.min(w / 2, h / 1.7), ox = x + w / 2, oy = y + h / 2, C = LAY.ctx, V = LAY.vox, dot = Math.max(1.6, s * 0.028);
+      for (let k = 0; k < C.length / 3; k++) { cx.fillStyle = C[3 * k + 2] > 0.5 ? '#c7c8cd' : '#e4e5e9'; cx.fillRect(ox + C[3 * k] * s - 1.2, oy - C[3 * k + 1] * s - 1.2, 2.4, 2.4); }
+      for (let v = 0; v < V.length / 2; v++) { if (!VHIT[v]) continue; const val = vals[v]; if (val !== val) continue; const a = Math.abs(val); if (a < 0.08) continue; cx.globalAlpha = clamp(0.35 + a, 0, 1); cx.fillStyle = rgb(colOf(val)); cx.fillRect(ox + V[2 * v] * s - dot / 2, oy - V[2 * v + 1] * s - dot / 2, dot, dot); }
+      cx.globalAlpha = 1; cx.fillStyle = '#7a7e8d'; cx.font = '600 10.5px ' + FONT; cx.textAlign = 'center'; cx.fillText('left', ox - s * 0.5, y + h - 2); cx.fillText('right', ox + s * 0.5, y + h - 2); cx.textAlign = 'left';
+    }
+    function map(cx, m, side, x, y, w, h, vals, marks, acc) {
+      if (m === 'eeg' || m === 'meg') { const r = Math.min(w, h - 6) / 2 * 0.86; head(cx, m, x + w / 2, y + h / 2 + r * 0.06, r, vals, marks, acc); }
+      else if (m === 'fmri') flat(cx, x, y, w, h, vals);
+      else arrays(cx, side, null, x, y, w, h, vals, marks, acc);
+    }
+    const FONT = getComputedStyle(document.documentElement).getPropertyValue('--display') || 'Arial';
+    function fit(cv) {
+      const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+      const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h); return [c, w, h];
+    }
+    function axis(cx, x, y, w, h, win, ms) {
+      cx.strokeStyle = 'rgba(21,22,28,.18)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, y + h / 2); cx.lineTo(x + w, y + h / 2); cx.stroke();
+      cx.fillStyle = '#7a7e8d'; cx.font = '10px Arial'; cx.fillText('0', x, y + h + 11); cx.textAlign = 'right'; cx.fillText(win + ' ms', x + w, y + h + 11); cx.textAlign = 'left';
+      if (ms <= win) { const px = x + ms / win * w; cx.strokeStyle = 'rgba(21,22,28,.55)'; cx.beginPath(); cx.moveTo(px, y - 2); cx.lineTo(px, y + h + 2); cx.stroke(); }
+    }
+    function line(cx, f, n, x, y, w, h, col, lw, dash) {
+      cx.strokeStyle = col; cx.lineWidth = lw; cx.setLineDash(dash || []); cx.beginPath();
+      for (let k = 0; k <= n; k++) { const t = k / n, v = clamp(f(t), -1.25, 1.25); const px = x + t * w, py = y + h / 2 - v * h / 2.6; k ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+      cx.stroke(); cx.setLineDash([]);
+    }
+    let LY = {};
+    function layout() {
+      const L = lane(cur), narrow = root.clientWidth < 760; root.classList.toggle('narrow', narrow);
+      const hasT = !!L.tT, hasS = !!L.sT;
+      cvIn.style.height = (narrow ? (hasS ? 270 : 220) : 350) + 'px'; cvOut.style.height = (narrow ? (hasT ? 320 : 220) : 350) + 'px';
+      LY = { narrow: narrow };
+    }
+    function draw() {
+      const L = lane(cur), p = L.pick[img], k = performance.now() - born, grow = STILL ? 1 : ease(k / 450);
+      // source
+      let [c, w, h] = fit(cvIn); const th = L.sT ? 78 : 0, mh = h - th - (L.sT ? 22 : 6);
+      const sv = frameVals(L.S, img, L.sC, L.sT, L.ws, tms, null);
+      map(c, L.src, L.key === 'mua2mua' ? 'arrN' : 'arr', 8, 4, w - 16, mh, sv, null, ACC[L.src]);
+      if (L.sT) {
+        const y0 = h - th - 12, nC = L.sC, stepC = Math.max(1, Math.floor(nC / 48));
+        axis(c, 8, y0, w - 16, th - 8, L.ws, tms);
+        for (let ch = 0; ch < nC; ch += stepC) line(c, t => at(L.S, img, nC, L.sT, L.ws, ch, t * L.ws), Math.min(L.sT * 2, 120), 8, y0, w - 16, th - 8, 'rgba(' + hex(ACC[L.src]).join(',') + ',.22)', 1);
+      }
+      // target: translation and recording side by side, then the time courses of two sensors
+      [c, w, h] = fit(cvOut); const tth = L.tT ? 96 : 0, gap = 14, mh2 = h - tth - (L.tT ? 40 : 22), half = (w - 16 - gap) / 2;
+      const pv = frameVals(L.P, img, L.tC, L.tT, L.wt, tms, L.REL), mv = frameVals(L.M, img, L.tC, L.tT, L.wt, tms, L.REL);
+      const grid = 'arr'; const marks = p ? p.ch : null;
+      const stack = L.tgt === 'mua' || L.tgt === 'lfp';      // electrode arrays are wide: translation above recording
+      const R1 = stack ? [8, 16, w - 16, mh2 / 2 - 8] : [8, 18, half, mh2], R2 = stack ? [8, 16 + mh2 / 2 + 8, w - 16, mh2 / 2 - 8] : [8 + half + gap, 18, half, mh2];
+      c.save(); c.globalAlpha = grow; map(c, L.tgt, grid, R1[0], R1[1], R1[2], R1[3], pv, marks, ACC[L.tgt]); c.restore();
+      map(c, L.tgt, grid, R2[0], R2[1], R2[2], R2[3], mv, marks, '#15161c');
+      c.font = '700 12px ' + FONT;
+      if (stack) { c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', 8, R1[1] - 3); c.fillStyle = '#474a58'; c.fillText('Recorded', 8, R2[1] - 3); }
+      else { c.textAlign = 'center'; c.fillStyle = ACC[L.tgt]; c.fillText('NeuroPlato', R1[0] + half / 2, 12); c.fillStyle = '#474a58'; c.fillText('Recorded', R2[0] + half / 2, 12); c.textAlign = 'left'; }
+      if (!STILL && k < 450) { const sx = R1[0] + R1[2] * ease(k / 450); c.fillStyle = 'rgba(248,249,251,.8)'; c.fillRect(sx, R1[1], R1[0] + R1[2] - sx, R1[3]); }
+      if (L.tT && p) {
+        const y0 = h - tth - 6, hh = (tth - 18) / 2;
+        p.ch.forEach((ch, j) => {
+          const yy = y0 + j * (hh + 10);
+          axis(c, 22, yy, w - 30, hh, L.wt, tms); c.fillStyle = j ? '#15161c' : '#15161c'; c.font = '600 10px ' + FONT; c.fillText(j ? 'b' : 'a', 8, yy + hh / 2 + 4);
+          line(c, t => at(L.M, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, 22, yy, w - 30, hh, 'rgba(21,22,28,.45)', 1.6);
+          c.save(); c.beginPath(); c.rect(22, yy - 10, (w - 30) * grow, hh + 20); c.clip();
+          line(c, t => at(L.P, img, L.tC, L.tT, L.wt, ch, t * L.wt), L.tT * 3, 22, yy, w - 30, hh, ACC[L.tgt], 2.2); c.restore();
+        });
+      }
+      const wmax = W(); if (wmax) { const tv = Math.round(Math.min(tms, wmax)); range.value = String(tv); clock.textContent = tv + ' ms'; range.setAttribute('aria-valuetext', tv + ' ms after image onset'); }
+    }
+    // ------------------------------------------------------------------ time
+    function loop(now) {
+      raf = 0; if (!visible || document.hidden) { last = 0; return; }
+      const w = W(), dt = last ? Math.min(now - last, 60) : 0; last = now;
+      if (playing && w && !dragging) { const speed = w / 4200; tms += dt * speed; if (tms > w * 1.12) tms = 0; }
+      draw();
+      if ((playing && w) || now - born < 500) raf = requestAnimationFrame(loop); else last = 0;
+    }
+    const kick = () => { if (!raf && visible) raf = requestAnimationFrame(loop); };
+    function setPlay(on) {
+      playing = on; play.setAttribute('aria-label', on ? 'Pause' : 'Play'); play.setAttribute('aria-pressed', String(on));
+      play.innerHTML = on ? '<svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12"/></svg>' : '<svg viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg>';
+      kick();
+    }
+    play.addEventListener('click', () => setPlay(!playing));
+    range.addEventListener('input', () => { tms = +range.value; setPlay(false); draw(); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(en => { visible = en[0].isIntersecting; if (visible) kick(); }).observe(root); else visible = true;
+    let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { layout(); draw(); }, 120); });
+    bar(); thumbs(); setPlay(!STILL); fresh(); root.classList.add('ready');
+  }
   // the top bar marks the section in view
   (function () {
     var links = $$('.top nav a'), map = {}; links.forEach(function (x) { map[x.getAttribute('href').slice(1)] = x; });
@@ -1124,6 +1394,11 @@
     if (c && ok) { d.mesh = c.mesh; c.order.forEach(function (m) { d.mods[m] = c.mods[m]; }); d.order = c.order.concat(d.order.filter(function (m) { return c.order.indexOf(m) < 0; })); }   // human recordings on the cortex come first; without WebGL, EEG and MEG are left out and fMRI is drawn as voxels
     Stage(stage, d); stage.classList.add('ready');
   }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
+  var tbox = $('#translate');
+  if (tbox) {
+    var tload = function () { get('assets/demo/translate.js', 'translate').then(function (d) { Translate(tbox, d); }).catch(function (e) { tbox.classList.add('failed'); console.error(e); }); };
+    if ('IntersectionObserver' in window) { var tio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { tio.disconnect(); tload(); } }, { rootMargin: '900px 0px' }); tio.observe(tbox); } else tload();
+  }
   var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.js', 'mouse').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
   get('assets/demo/explorer.js', 'explorer').then(function (d) { var w = $('#wall'), x = $('#explorer'); if (w) Wall(w, d); if (x) { Explorer(x, d); x.classList.add('ready'); } }).catch(function (e) { console.error(e); });
 })();
