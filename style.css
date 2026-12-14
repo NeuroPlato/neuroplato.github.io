@@ -445,6 +445,16 @@ a.btn:hover { background: #000; }
 .mz .ex-note { margin-top: 14px; }
 figcaption b { color: var(--ink-2); }
 
+/* ---------- interactive demo ---------- */
+.lab { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+.lab figure { margin-top: 0; }
+.lab-shot img { min-width: 0; }
+.lab-list { margin-top: 18px; display: grid; gap: 12px; }
+.lab-list li { padding-left: 16px; border-left: 3px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--ink-2); font-size: 15.5px; line-height: 1.5; }
+.lab-list b { color: var(--ink); }
+.lab-go { margin-top: 22px; }
+a.btn[data-lab] { background: var(--c); }
+
 /* ---------- result tabs ---------- */
 .tabs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -508,7 +518,7 @@ footer p + p { margin-top: 10px; }
   .st-tabs button { font-size: 13.5px; padding: 6px 2px; }
   .wall { min-height: 240px; }
   .tile { width: 112px; }
-  .split { grid-template-columns: 1fr; gap: 26px; }
+  .split, .lab { grid-template-columns: 1fr; gap: 26px; }
   .tasks, .steps, .cards { grid-template-columns: 1fr; }
   .facts { grid-template-columns: repeat(2, 1fr); }
   .facts li { border-left: 0; border-top: 1px solid var(--line); padding: 18px 16px; }
