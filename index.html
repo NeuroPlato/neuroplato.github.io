@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light">
 <title>NeuroPlato — a foundation model of visual brain activity</title>
-<meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings across EEG, MEG, MUA, LFP and fMRI.">
+<meta name="description" content="NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and brain recordings of humans, macaques and mice: EEG, MEG, fMRI, MUA, LFP and spikes.">
 <link rel="canonical" href="https://neuroplato.github.io/">
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
@@ -101,20 +101,11 @@
   <div class="wrap">
     <p class="kicker">Overview</p>
     <h2>One model for image-evoked brain activity</h2>
-    <p class="lead">NeuroPlato is a foundation model for any-to-any mapping between visual stimuli and neural recordings. Recordings of five neural modalities and the images that evoked them are aligned in one shared representation space, so the same model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, modalities and species.</p>
-    <p class="muted">The neural backbone is trained from scratch, jointly on human and macaque recordings, and is extended to mouse spikes (Neuropixels recordings) and calcium imaging.</p>
-
-    <ul class="facts reveal">
-      <li><b data-count="5">5</b><span>neural modalities in pretraining</span></li>
-      <li><b data-count="3">3</b><span>species</span></li>
-      <li><b data-count="12">12</b><span>human and macaque data sets</span></li>
-      <li><b data-count="4.4" data-dec="1" data-suffix=" M">4.4 M</b><span>trials</span></li>
-      <li><b data-count="119" data-suffix=" k">119 k</b><span>images</span></li>
-    </ul>
+    <p class="lead">Recordings of humans, macaques and mice share one representation space with the images that evoked them. So one model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, recording types and species.</p>
 
     <figure class="reveal">
       <div class="fig"><a class="zoom" href="assets/fig/overview_data_tasks.png"><img loading="lazy" src="assets/fig/overview_data_tasks.png" width="2125" height="565" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a></div>
-      <figcaption>Data and tasks. Photographs are licence-free pictures of the same object concepts, not the stimuli.</figcaption>
+      <figcaption>Data and tasks. Pretraining, from scratch: EEG, MEG and fMRI of humans, MUA and LFP of macaques, and spikes of mice; calcium imaging of mice is being added. Photographs are licence-free pictures of the same object concepts, not the stimuli.</figcaption>
     </figure>
 
     <ul class="tasks">
@@ -337,7 +328,7 @@
       <div>
         <p class="kicker">Mouse visual cortex</p>
         <h2>Seen images and videos, decoded in the mouse</h2>
-        <p>The framework extends to mouse spikes and calcium imaging, with public data sets and chronic Neuropixels recordings of responses to THINGS images collected in this study. Decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+        <p>Mouse recordings are part of NeuroPlato: chronic Neuropixels recordings of responses to THINGS images, collected in this study, join the pretraining, and calcium imaging is being added. On these and on public data sets, decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
       </div>
       <div class="tbf-box tbf-stats reveal">To be filled: key numbers of the mouse section</div>
     </div>
