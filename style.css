@@ -108,9 +108,13 @@ figcaption a, .ex-note a { color: var(--ink-2); white-space: nowrap; }
 .wordmark svg { width: min(100%, 380px); height: auto; display: block; margin: 0 auto; }
 .title { font-size: clamp(22px, 2.5vw, 30px); line-height: 1.22; letter-spacing: -0.015em; color: var(--ink); font-weight: 700; margin-top: 14px; max-width: 26em; }
 .title span { display: block; width: max-content; max-width: 100%; margin: 0 auto; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.authors { margin-top: 14px; color: var(--ink); font-size: 18px; }
-.authors .tbf { margin-left: 6px; vertical-align: 1px; }
-.affils { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.authors { margin-top: 16px; color: var(--ink); font-size: 19px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; }
+.authors span { white-space: nowrap; }
+.authors sup, .affils sup { font-size: 0.62em; margin-left: 1px; color: var(--ink-2); }
+.affils { margin: 10px auto 0; max-width: 760px; font-size: 13.5px; line-height: 1.5; color: var(--ink-3); }
+.affils sup { margin: 0 3px 0 0; color: var(--ink-3); }
+.affils .corr { margin-top: 4px; }
+.venue { margin-top: 10px; }
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; justify-content: center; }
 .btn { display: inline-flex; align-items: baseline; gap: 7px; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 15px; text-decoration: none; background: var(--ink); color: #fff; border: 1px solid transparent; }
 a.btn:hover { background: #000; }
@@ -488,6 +492,8 @@ footer p + p { margin-top: 10px; }
   .brand svg { height: 18px; }
   .hero { padding-top: 28px; }
   .wordmark svg { width: min(100%, 290px); }
+  .authors { font-size: 17px; gap: 2px 16px; }
+  .affils { font-size: 12px; line-height: 1.45; }
   .lead { font-size: 18px; }
   .stage { width: calc(100% - 32px); aspect-ratio: 1 / 1.2; border-radius: 18px; margin-top: 24px; }
   .st-head { left: 14px; top: 12px; }
