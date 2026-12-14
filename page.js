@@ -517,22 +517,14 @@
       const paired = mode === 'pair', nsd = current === 'nsd';
       const note = $('.en-note',box);
       if (data.t) {
-        q('.en-help').innerHTML = data.cortex ?
-          (data.cortex==='full' ? '<b>Drag a cortex to turn it</b>, or choose a view below; <b>drag along the traces</b> to change the time. The maps are source estimates of the full response to the image on a template cortex, from red through yellow to white; grey cortex lies below a fifth of the top of the scale. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
-          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from dark (not at all) through red and yellow to white (most), as on the flat map at the top of the page. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.') :
-          '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
+        q('.en-help').innerHTML = (data.cortex==='full' ? '<b>Drag a cortex to turn it</b>; ' : '') + '<b>drag along the traces</b> to change the time.' + (data.cortex ? '' : ' Coloured: prediction; grey: recording.');
+        q('.en-help').innerHTML = q('.en-help').innerHTML.replace(/^<b>d/, '<b>D');
       } else {
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
-        const scope = !nsd ? 'Both maps show the same participant’s visual cortex.' : shared.checked ?
-          'Both maps show only the area with reliable measurements and model predictions.' :
-          'The recording covers the whole brain. NeuroPlato predicts the visual areas sampled by the benchmark.';
-        q('.en-help').innerHTML = action + scope + ' Grey marks missing or unreliable data.';
+        q('.en-help').innerHTML = action + 'Grey: missing or unreliable data.';
       }
-      note.textContent = nsd ?
-        'One participant of the Natural Scenes Dataset; the scene is not shown. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
-        'Selected test examples. THINGSplus CC0 photographs illustrate the concepts of the original stimuli. ' + (data.t ?
-          'Pearson r compares predictions and recordings across reliable channel–time pairs' + (data.cortex ? ' of the sensors, after the mean response to all test images is taken away, so the response the images share does not raise it. Source estimates: dSPM on the half-inflated fsaverage template (no individual anatomy), first 20 ms as baseline, outlines of HCP-MMP1.0 areas.' : '.') :
-          'One participant of THINGS-fMRI. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
+      note.textContent = nsd ? 'One participant of the Natural Scenes Dataset; the scene is not shown.' :
+        'Selected test examples. Pictures are licence-free pictures of the same concepts, not the stimuli.';
     }
     function setMode(view) {
       mode = view; ui.classList.toggle('is-pair',mode==='pair' && !data.t);
@@ -1416,8 +1408,8 @@
     const TR = 104, CXR = 1 / 2.4;
     function heights() {
       const L = lane(cur), narrow = root.clientWidth < 760, wi = cvIn.clientWidth - 16, wo = cvOut.clientWidth - 16;
-      const one = (m, w) => isCtx(m) ? w * CXR + 12 : m === 'fmri' ? Math.min(w * 530 / 680, narrow ? 300 : 340) : (narrow ? 150 : 220);
-      const tm = L.tgt === 'fmri' ? 2 * Math.min(wo * 530 / 680, narrow ? 250 : 275) + 18 : isCtx(L.tgt) ? 2 * one(L.tgt, wo) + 18 : (narrow ? 210 : 240);
+      const one = (m, w) => isCtx(m) ? w * CXR + 12 : m === 'fmri' ? Math.min(w * 530 / 680, narrow ? 300 : 320) : (narrow ? 150 : 220);
+      const tm = L.tgt === 'fmri' ? 2 * Math.min(wo * 530 / 680, narrow ? 250 : 232) + 18 : isCtx(L.tgt) ? 2 * one(L.tgt, wo) + 18 : (narrow ? 210 : 240);
       const ho = 22 + tm + (L.tT ? TR + 6 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 96 : 6);
       return { ho: Math.round(ho), hi: Math.round(hi0), tm: tm, sm: one(L.src, wi) };
     }

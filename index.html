@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
 <link rel="apple-touch-icon" href="assets/logo/neuroplato-mark-corner-180.png">
-<link rel="stylesheet" href="style.css?v=1d0446d1">
+<link rel="stylesheet" href="style.css?v=54e53c86">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -91,7 +91,7 @@
   <p class="st-wait">Loading the recordings…</p>
 </div>
   <div class="hero-note">
-    <p>Measured responses to one image. EEG and MEG: source estimates on a template cortex; fMRI: one participant's own flattened cortex; MUA, LFP and mouse spikes: every electrode or unit. Grey cortex: sources or voxels whose responses do not repeat across presentations.</p>
+    <p>Measured responses to one image. Grey: sources or voxels whose responses do not repeat.</p>
     <details><summary>About this view</summary><p>Measured responses to one image. EEG and MEG: magnitude of the source estimate over time on the flattened cortex of a template (dSPM; fsaverage anatomy, not the participant's own; flat map of pycortex, Gao et al. 2015); grey cortex: sources whose time course does not repeat between halves of the presentations of the image (split-half reliability below 10 %); white outlines and names of visual regions of the HCP-MMP1.0 atlas (Glasser et al. 2016). fMRI: voxel responses of the whole brain to one natural scene on the participant's own flattened cortex (mean of three presentations); black where the response is at or below the voxel's mean over the scenes of the same scan sessions; grey cortex: voxels whose responses do not repeat across presentations (noise ceiling of the data set below 10 %) (one participant of the Natural Scenes Dataset, Allen et al. 2022; the scene is not shown, and the <a href="#encoding-demo">encoding comparison</a> uses the same scene); the outlined regions were measured in this participant by the retinotopy and category-localizer experiments of that data set. MUA and LFP: every electrode of a macaque; Spikes: every unit of a mouse in one session of the Allen Visual Coding Neuropixels data. The other photographs in this view illustrate the stimulus concepts.</p></details>
   </div>
 </section>
@@ -106,8 +106,8 @@
     <p class="ver-note"><b>arXiv version.</b> All numbers, figures and examples on this page are results of the arXiv version of the paper, whose base model was pretrained on human and macaque recordings. Results of the base model with mouse recordings in pretraining will replace them.</p>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/overview_data_tasks.png"><img loading="lazy" src="assets/fig/overview_data_tasks.png" width="2125" height="565" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a></div>
-      <figcaption>Data and tasks. Pretraining, from scratch, on recordings of three species: EEG, MEG and fMRI of humans, MUA and LFP of macaques, and Neuropixels spikes of mice. Photographs are licence-free pictures of the same object concepts, not the stimuli.</figcaption>
+      <div class="fig"><a class="zoom" href="assets/fig/overview_data_tasks.png"><img loading="lazy" src="assets/fig/overview_data_tasks.png" width="2079" height="529" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a></div>
+      <figcaption>Data and tasks. Pictures are licence-free pictures of the same concepts.</figcaption>
     </figure>
 
     <ul class="tasks">
@@ -159,8 +159,8 @@
     </ol>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2125" height="705" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a multimodal detokenizer leads back to recordings, and a linear prior with a frozen diffusion model to images."></a></div>
-      <figcaption>Architecture. Grey modules have weights shared by all neural modalities, coloured modules weights specific to one; dashed outlines, frozen weights.</figcaption>
+      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="690" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a multimodal detokenizer leads back to recordings, and a linear prior with a frozen diffusion model to images."></a></div>
+      <figcaption>Architecture.</figcaption>
     </figure>
   </div>
 </section>
@@ -172,12 +172,12 @@
       <div>
         <p class="kicker">Decoding</p>
         <h2>From brain activity to the seen image</h2>
-        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 21.3 and 18.8 percentage points above the strongest comparison method on THINGS-EEG2 and THINGS-MEG.</p>
+        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 26.5 and 19.8 percentage points above the strongest comparison method on THINGS-EEG2 and THINGS-MEG.</p>
         <p class="muted">For participants absent from training, the same decoder works without labelled calibration data (chance, 0.5%).</p>
       </div>
       <ul class="stats reveal">
         <li><b data-count="96.3" data-dec="1" data-suffix="%">96.3%</b><span>top-1 of 200, THINGS-EEG2</span></li>
-        <li><b data-count="81.3" data-dec="1" data-suffix="%">81.3%</b><span>top-1 of 200, THINGS-MEG</span></li>
+        <li><b data-count="81.2" data-dec="1" data-suffix="%">81.2%</b><span>top-1 of 200, THINGS-MEG</span></li>
         <li><b data-count="25.9" data-dec="1" data-suffix="%">25.9%</b><span>THINGS-EEG2, participants absent from training</span></li>
       </ul>
     </div>
@@ -194,7 +194,7 @@
         </div>
       </div>
       <div class="ex-strip" aria-label="Test images"></div>
-      <p class="ex-note">Choose a recording and a test image. Selected test images that the model retrieved first; similarity is the cosine between the neural and the image embedding. Photographs are licence-free pictures of the same concepts, not the stimuli; reconstructions are model outputs. <a class="zoom" href="assets/fig/decoding_examples.png">Open the paper's figure</a></p>
+      <p class="ex-note">Selected test images that the model retrieved first. Pictures are licence-free pictures of the same concepts, not the stimuli. <a class="zoom" href="assets/fig/decoding_examples.png">Open the paper's figure</a></p>
     </div>
   </div>
   <div class="wall-in" aria-label="Images reconstructed from brain activity">
@@ -317,11 +317,11 @@
         <span class="tr-clock">0 ms</span><span class="tr-slow"></span>
       </div>
       <p class="tr-note"></p>
-      <p class="tr-fine">Only the source recording goes in; the image does not. Every pair is a test image of the paper’s conversion benchmark (Fig. 4), read out of the model of the arXiv version; the eight images of a pair run at even steps from the best-predicted test image to the median one. Maps as in the Encoding section: EEG and MEG as source estimates of the full response on a template cortex (dSPM, first 20 ms as baseline, translation and recording on one scale), fMRI on the flat cortex of the participant with the areas outlined, and the electrode arrays of V1, V4 and IT. r: pattern correlation between translation and recording over reliable channels and times of the recorded signals, both taken relative to the mean over the test images. Pictures are licence-free pictures of the same concepts, not the stimuli.</p>
+      <p class="tr-fine">Only the source recording goes in, not the image. Test images of the paper’s conversion benchmark, from the best-predicted to the median; r: pattern correlation between translation and recording. EEG and MEG are shown as source estimates on a template cortex. Pictures are licence-free pictures of the same concepts.</p>
     </div>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2125" height="1343" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2118" height="1414" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
       <figcaption>Conversion to new individuals, between neural modalities and between species.</figcaption>
     </figure>
   </div>
@@ -344,7 +344,7 @@
       </div>
       <figure class="reveal">
         <div class="fig lab-shot"><a class="zoom" href="assets/fig/lab_preview.jpg"><img loading="lazy" src="assets/fig/lab_preview.jpg" width="1600" height="1491" alt="The NeuroPlato demo, decoding view: test images as concept pictures, the five candidates ranked first for the chosen image from EEG, the image neighbours of the target, and dSPM source estimates of the EEG on the half-inflated cortex over time."></a></div>
-        <figcaption>Decoding view of the NeuroPlato demo. Scores in the demo refer to its example subset, not to the benchmarks of the paper. Photographs are licence-free pictures of the same concepts.</figcaption>
+        <figcaption>Decoding view of the NeuroPlato demo. Its scores refer to example subsets, not to the paper’s benchmarks.</figcaption>
       </figure>
     </div>
   </div>
@@ -372,7 +372,7 @@
 
     <div class="mz reveal" id="mousebox">
       <h3>Image reconstruction</h3>
-      <p class="mz-sub">Each group of three is one test image: the image the mouse saw, and what NeuroPlato and MEIcoder, a published decoder of mouse visual cortex, reconstruct from calcium imaging of its visual cortex. The screen was a wide strip, shown here whole. <span class="mg-key" aria-hidden="true"></span>The outlined part is the part of the screen covered by the recorded neurons; outside it the responses carry little about the image, so both decoders can only guess there.</p>
+      <p class="mz-sub">The image the mouse saw, and what NeuroPlato and MEIcoder reconstruct from calcium imaging of its visual cortex. <span class="mg-key" aria-hidden="true"></span>Outlined: the part of the screen covered by the recorded neurons.</p>
       <div class="mg">
         <div class="mg-heads" aria-hidden="true">
           <div class="mg-head"><span>Seen image</span><span class="np">NeuroPlato</span><span>MEIcoder</span></div>
@@ -381,12 +381,12 @@
         <div class="mg-rows"></div>
       </div>
       <button type="button" class="mg-more" hidden></button>
-      <p class="ex-note">Selected test images of one mouse (the best by pixel correlation inside the outlined part). The outlined part is the band of screen columns where, across all 500 test images, NeuroPlato's reconstructions follow the seen images (at least half the highest per-column correlation), as marked under the cases of the paper's figure. Seen images: natural textures of Du et al. 2025 (Janelia figshare, item 28797638; CC BY 4.0), in greyscale at reduced size. MEIcoder: its output put on the grey scale with one straight line per mouse, as in the paper's figure.</p>
+      <p class="ex-note">Selected test images of one mouse. Seen images: natural textures of Du et al. 2025 (CC BY 4.0), in greyscale.</p>
     </div>
 
     <div class="mz mz-video reveal" id="video-reconstruction">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Six 8-second test clips of Sensorium 2023. Each group of three is one clip: the video the mouse saw, and what NeuroPlato and Bauer et al. (2025) reconstruct from the same calcium imaging of its visual cortex. The three play in sync.</p>
+      <p class="mz-sub">Six test clips of Sensorium 2023: the video the mouse saw, and what NeuroPlato and Bauer et al. (2025) reconstruct from the same calcium imaging.</p>
       <div class="mg-heads" aria-hidden="true">
         <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
         <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
@@ -403,7 +403,7 @@
         </video>
         <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">Seen videos: Sensorium 2023 test clips, in greyscale at reduced size. We reran the method of Bauer et al. with an ensemble of seven models. White outline: the evaluation mask of Bauer et al. for this mouse (14.2% of the frame), drawn on the seen video and on their reconstruction; their method reconstructs only inside its mask, the rest stays grey. All three columns show the full frame on the same grey scale. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
+      <p class="ex-note">White outline: the evaluation mask of Bauer et al. (14.2% of the frame); their method reconstructs only inside it, the rest stays grey. Bauer et al. rerun with their seven-model ensemble. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
     </div>
   </div>
 </section>
@@ -424,10 +424,10 @@
     <article class="panel" data-panel="benchmarks" id="benchmarks">
       <div class="panel-text">
         <h3>Three tasks on every data set</h3>
-        <p>One model is evaluated on decoding, encoding and conversion, next to the best comparison method on each human and macaque data set.</p>
+        <p>One model is evaluated on decoding, encoding and conversion, next to the best comparison method on every data set.</p>
       </div>
       <figure>
-        <div class="fig"><a class="zoom" href="assets/fig/summary_radars.png"><img loading="lazy" src="assets/fig/summary_radars.png" width="2125" height="707" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a></div>
+        <div class="fig"><a class="zoom" href="assets/fig/summary_radars.png"><img loading="lazy" src="assets/fig/summary_radars.png" width="2017" height="761" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a></div>
         <figcaption>NeuroPlato (black) and the best comparison method (grey) on every data set, for the three tasks.</figcaption>
       </figure>
     </article>
@@ -441,7 +441,7 @@
         <p>The error falls along approximate power laws and without a plateau. At the current scale, more recordings and longer training help more than a larger model.</p>
       </div>
       <figure>
-        <div class="fig"><a class="zoom" href="assets/fig/scaling_compute.png"><img loading="lazy" src="assets/fig/scaling_compute.png" width="2125" height="395" alt="Validation error against training compute for four model sizes, for the mean over all data sets and for five data sets, with the lowest error reached at each compute and a power-law fit."></a></div>
+        <div class="fig"><a class="zoom" href="assets/fig/scaling_compute.png"><img loading="lazy" src="assets/fig/scaling_compute.png" width="2108" height="387" alt="Validation error against training compute for four model sizes, for the mean over all data sets and for five data sets, with the lowest error reached at each compute and a power-law fit."></a></div>
         <figcaption>Validation error against training compute for four model sizes.</figcaption>
       </figure>
     </article>
@@ -450,13 +450,13 @@
       <div class="panel-text">
         <h3>What is shared across modalities and species</h3>
         <ul class="stats">
-          <li><b>0.28 <i>→</i> 0.24 · 0.22 · 0.20</b><span>a linear read-out of 66 object dimensions (<em>r</em>), fitted on one recording and applied unchanged to another individual, another neural modality and another species</span></li>
-          <li><b>&lt; 0.04</b><span>for methods that train one model per modality, across modalities and species</span></li>
+          <li><b>0.29 <i>→</i> 0.24 · 0.24 · 0.20</b><span>a linear read-out of 66 object dimensions (<em>r</em>), fitted on one recording and applied unchanged to another individual, another neural modality and another species</span></li>
+          <li><b>0.20 · 0.17</b><span>for UBM, the strongest of three other brain foundation models, across modalities and species</span></li>
         </ul>
         <p>The recorded signals show a matching order without the model: dimensions that are read out well from human fMRI are read out well from macaque MUA (Spearman <em>ρ</em> = 0.57), and dimensions carried by higher macaque areas peak later in human EEG and MEG.</p>
       </div>
       <figure>
-        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png"><img loading="lazy" src="assets/fig/mechanism_dimensions.png" width="2125" height="377" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, NICE and ATM-S. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a></div>
+        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png"><img loading="lazy" src="assets/fig/mechanism_dimensions.png" width="2053" height="376" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, UBM, LaBraM and CBraMod. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a></div>
         <figcaption>Object dimensions in the shared space (left) and in the recorded signals (right).</figcaption>
       </figure>
     </article>
@@ -472,7 +472,7 @@
       <li class="reveal"><h3>Code</h3><p>Inference code and the interactive demo, under the Apache 2.0 licence.</p><a href="https://github.com/NeuroPlato/NeuroPlato" target="_blank" rel="noopener">GitHub repository ↗</a></li>
       <li class="reveal"><h3>Model weights</h3><p>Pretrained NeuroPlato models.</p><a href="https://huggingface.co/NeuroPlato" target="_blank" rel="noopener">Hugging Face ↗</a></li>
       <li class="reveal"><h3>Data</h3><p>Public data sets used for training and evaluation; recordings collected in this study.</p><a href="https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md" target="_blank" rel="noopener">Data sets and access ↗</a></li>
-      <li class="reveal"><h3>Contact</h3><p>Questions about the model or the data.</p><span class="tbf">To be filled: contact</span></li>
+      <li class="reveal"><h3>Contact</h3><p>Questions about the model or the data.</p><a href="mailto:ldy200016@gmail.com">ldy200016@gmail.com</a></li>
     </ul>
   </div>
 </section>
@@ -504,6 +504,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=1d0446d1"></script>
+<script src="page.js?v=54e53c86"></script>
 </body>
 </html>
