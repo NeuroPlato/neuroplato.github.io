@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
 <link rel="apple-touch-icon" href="assets/logo/neuroplato-mark-corner-180.png">
-<link rel="stylesheet" href="style.css?v=f2de1a69">
+<link rel="stylesheet" href="style.css?v=d2c026e8">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -181,12 +181,12 @@
         <p class="kicker">Decoding</p>
         <h2>From brain activity to the seen image</h2>
         <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 21.3 and 18.8 percentage points above the strongest comparison method on THINGS-EEG2 and THINGS-MEG.</p>
-        <p class="muted">For people who are absent from training, the same decoder works without labelled calibration data (chance, 0.5%).</p>
+        <p class="muted">For participants absent from training, the same decoder works without labelled calibration data (chance, 0.5%).</p>
       </div>
       <ul class="stats reveal">
         <li><b data-count="96.3" data-dec="1" data-suffix="%">96.3%</b><span>top-1 of 200, THINGS-EEG2</span></li>
         <li><b data-count="81.3" data-dec="1" data-suffix="%">81.3%</b><span>top-1 of 200, THINGS-MEG</span></li>
-        <li><b data-count="25.9" data-dec="1" data-suffix="%">25.9%</b><span>THINGS-EEG2, people absent from training</span></li>
+        <li><b data-count="25.9" data-dec="1" data-suffix="%">25.9%</b><span>THINGS-EEG2, participants absent from training</span></li>
       </ul>
     </div>
 
@@ -221,7 +221,7 @@
         <p>Compare the response NeuroPlato predicts for an image with the activity recorded as the participant viewed it. With the same linear readout, NeuroPlato outperforms seven image models on all six human and macaque data sets in a published encoding benchmark.</p>
       </div>
       <ul class="stats reveal">
-        <li><b>6 <i>of</i> 6</b><span>data sets of the benchmark with the highest score</span></li>
+        <li><b>6 <i>of</i> 6</b><span>data sets of the benchmark on which it scores highest</span></li>
         <li><b>79 <i>of</i> 81</b><span>comparisons above its own image backbone, across regions, sensor groups and individuals</span></li>
       </ul>
     </div>
@@ -297,7 +297,7 @@
       </div>
       <ul class="stats reveal">
         <li><b>57.0%</b><span>noise-normalized correlation, fMRI of other participants predicted from MEG alone (ridge regression, 33.3%)</span></li>
-        <li><b>32.2 · 38.4 · 37.2%</b><span>MUA of a monkey absent from training, predicted from human EEG, MEG and fMRI</span></li>
+        <li><b class="trio"><em>32.2<small>from EEG</small></em><em>38.4<small>from MEG</small></em><em>37.2%<small>from fMRI</small></em></b><span>MUA of a monkey absent from training, predicted from human recordings of each type</span></li>
       </ul>
     </div>
 
@@ -484,6 +484,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=f2de1a69"></script>
+<script src="page.js?v=d2c026e8"></script>
 </body>
 </html>

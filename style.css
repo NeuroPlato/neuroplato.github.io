@@ -641,3 +641,19 @@ a.btn:hover { background: #fff; border-color: var(--ink); box-shadow: 0 6px 18px
 
 /* placeholders that wait for numbers: slim, not a block the size of a figure */
 .tbf-box.tbf-stats { min-height: 0; padding: 14px 20px; align-self: start; font-size: 13.5px; }
+
+/* ---------- 12-14 polish: rhythm, type, small parts ---------- */
+h2 { text-wrap: balance; }
+p, figcaption, .stats span, .facts span { text-wrap: pretty; }
+/* every other section on a faint tint, so that the page reads in chapters */
+#closeup, #method, #encode, #lab, #results, #cite { background: #f7f8fb; }
+section + section { border-top-color: rgba(22, 24, 44, 0.06); }
+/* three values side by side, each with its source */
+.stats b.trio { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.stats b.trio em { font-style: normal; display: inline-flex; flex-direction: column; }
+.stats b.trio small { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); margin-top: 4px; }
+/* a stimulus that may not be shown: a quiet hatched tile, not an empty frame */
+.en-stim.none { border: 1px solid var(--line); background: repeating-linear-gradient(135deg, #f4f5f9 0 7px, #eceef4 7px 14px); }
+.en-stim.none span { background: rgba(255, 255, 255, 0.9); border-radius: 999px; padding: 3px 10px; font-weight: 600; color: var(--ink-2); }
+/* the section in view, marked in the top bar */
+.top nav a.on { color: var(--ink); background: rgba(22, 24, 44, 0.07); }
