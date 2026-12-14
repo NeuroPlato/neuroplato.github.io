@@ -493,6 +493,7 @@ a.btn[data-lab] { background: var(--c); }
 .copy { position: absolute; top: 12px; right: 12px; border: 1px solid var(--line-2); background: var(--panel-2); border-radius: 999px; padding: 4px 14px; font-size: 13.5px; }
 footer { border-top: 1px solid var(--line); padding: 34px 0 60px; }
 footer p + p { margin-top: 10px; }
+footer .ack { max-width: 860px; color: var(--muted, #555); font-size: 14.5px; line-height: 1.6; }
 
 /* ---------- narrower screens ---------- */
 @media (max-width: 1020px) {
