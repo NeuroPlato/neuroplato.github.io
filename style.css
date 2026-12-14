@@ -586,3 +586,58 @@ footer .ack { max-width: 860px; color: var(--muted, #555); font-size: 14.5px; li
 .en-turn[hidden] { display: none; }
 .en-turn button { font-family: var(--display); font-size: 13.5px; font-weight: 600; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer; }
 .en-turn button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* ---------- first screen, 12-14: centred title block, then "one form, six shadows" ---------- */
+.hero { padding: 56px 0 40px; }
+.hero::before { background:
+    radial-gradient(42% 40% at 50% 70%, rgba(148, 96, 201, 0.08), transparent 70%),
+    radial-gradient(30% 34% at 88% 12%, rgba(235, 104, 52, 0.06), transparent 70%),
+    radial-gradient(32% 36% at 12% 10%, rgba(42, 120, 214, 0.07), transparent 70%); }
+.wordmark svg { width: min(100%, 600px); }
+.title { margin-top: 22px; font-size: clamp(26px, 3.2vw, 44px); }
+.authors { margin-top: 26px; font-size: 21px; gap: 2px 30px; }
+.affils { margin-top: 10px; font-size: 14px; line-height: 1.7; }
+.affils span { margin: 0 10px; }
+.affil-uni { margin-top: 0; }
+.affil-uni i { font-style: normal; margin: 0 6px; }
+.affil-uni span { margin: 0; }
+.links { margin-top: 26px; gap: 10px; }
+.btn { background: #fff; color: var(--ink); border: 1px solid rgba(22, 24, 44, 0.16); padding: 10px 20px; font-size: 16px; box-shadow: 0 1px 2px rgba(22, 24, 44, 0.05); transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.btn:hover { background: #fff; border-color: var(--ink); box-shadow: 0 6px 18px -10px rgba(22, 24, 44, 0.35); transform: translateY(-1px); }
+.links a.btn[data-lab] { color: #fff; border-color: transparent; }
+.btn.todo { padding: 9px 18px; font-size: 16px; box-shadow: none; }
+.venue { margin-top: 16px; }
+.venue .tbf { font-size: 13px; }
+
+.forms { margin: 46px auto 0; max-width: 1160px; padding: 0 24px; }
+.forms-quote { margin: 0 auto; max-width: 720px; }
+.forms-quote p { text-wrap: balance; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(19px, 2vw, 25px); line-height: 1.4; color: var(--ink); max-width: none; letter-spacing: -0.005em; }
+.forms-quote cite { display: block; margin-top: 10px; font-style: normal; font-family: var(--display); font-size: 13.5px; letter-spacing: 0.03em; color: var(--ink-3); }
+.forms-quote cite i { font-style: italic; }
+.forms-fig { position: relative; height: clamp(480px, 46vw, 580px); margin-top: 14px; }
+.forms-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.forms-hot { position: absolute; inset: 0; pointer-events: none; }
+.forms-hot button { position: absolute; pointer-events: auto; padding: 0; border: 0; background: transparent; border-radius: 14px; cursor: pointer; }
+.forms-hot button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.forms figcaption { text-wrap: balance; margin: 6px auto 0; max-width: 40em; text-align: center; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); }
+.forms-tip { color: var(--ink-3); }
+@media (max-width: 719px) {
+  .hero { padding-top: 40px; }
+  .authors { font-size: 18px; gap: 0 18px; }
+  .affils { font-size: 12.5px; line-height: 1.55; }
+  .affils span { display: block; margin: 0; white-space: normal; }
+  .affil-br { display: none; }
+  .affil-uni span { display: inline; white-space: nowrap; }
+  .btn, .btn.todo { padding: 8px 14px; font-size: 15px; }
+  .forms { margin-top: 34px; padding: 0 16px; }
+  .forms-fig { height: 640px; }
+  .forms figcaption { font-size: 14.5px; }
+}
+
+/* up close: the 3-D view, after the first screen */
+.closeup .wrap { text-align: center; }
+.closeup .wrap p, .closeup h2 { margin-left: auto; margin-right: auto; }
+.closeup .stage { margin-top: 8px; }
+
+/* placeholders that wait for numbers: slim, not a block the size of a figure */
+.tbf-box.tbf-stats { min-height: 0; padding: 14px 20px; align-self: start; font-size: 13.5px; }
