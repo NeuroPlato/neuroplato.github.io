@@ -516,7 +516,8 @@
       const note = $('.en-note',box);
       if (data.t) {
         q('.en-help').innerHTML = data.cortex ?
-          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from dark (not at all) through red and yellow to white (most), as on the flat map at the top of the page. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
+          (data.cortex==='full' ? '<b>Drag a cortex to turn it</b>, or choose a view below; <b>drag along the traces</b> to change the time. The maps are source estimates of the full response to the image on a template cortex, from red through yellow to white; grey cortex lies below a fifth of the top of the scale. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.' :
+          '<b>Drag along the traces</b> to change the time. The maps are source estimates on a template cortex, seen from the left and the right: how strongly each place departs from the mean response to all test images, from dark (not at all) through red and yellow to white (most), as on the flat map at the top of the page. Both maps share one scale. The traces show single sensors, coloured for the prediction and grey for the recording.') :
           '<b>Drag along the traces</b> to change the time. The coloured traces show predictions and grey traces show recordings. Both maps use the same scale, from blue (below mean) to red (above mean).';
       } else {
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
@@ -528,7 +529,7 @@
       note.textContent = nsd ?
         'One participant of the Natural Scenes Dataset; the scene is not shown. The measured map uses the same 1.25 mm grid and 10% noise ceiling cutoff as the opening view. Pearson r is calculated over 12,687 shared voxels before colour clipping.' :
         'Selected test examples. THINGSplus CC0 photographs illustrate the concepts of the original stimuli. ' + (data.t ?
-          'Pearson r compares predictions and recordings across reliable channel–time pairs' + (data.cortex ? ' of the sensors. Source estimates: dSPM on the half-inflated fsaverage template (no individual anatomy), outlines of HCP-MMP1.0 areas.' : '.') :
+          'Pearson r compares predictions and recordings across reliable channel–time pairs' + (data.cortex ? ' of the sensors, after the mean response to all test images is taken away, so the response the images share does not raise it. Source estimates: dSPM on the half-inflated fsaverage template (no individual anatomy), first 20 ms as baseline, outlines of HCP-MMP1.0 areas.' : '.') :
           'One participant of THINGS-fMRI. The 1.25 mm grid and 10% noise ceiling cutoff match the NSD settings. Pearson r covers 8,455 voxels.');
     }
     function setMode(view) {
@@ -633,6 +634,156 @@
         });
       };
     }
+    // EEG and MEG, full responses (12-14): a 3-D cortex in WebGL that can be turned, one view for both maps.  Each hemisphere in its own half of
+    // the canvas, LH above RH; at the start each is seen from its own side (lateral); a turn is mirrored for the right hemisphere, so that
+    // "medial" shows the inner face of both.  Values at the ico-4 vertices; the other ico-5 vertices take the mean of their two parents.
+    const VIEWS={lateral:[0,0],medial:[Math.PI,0],back:[Math.PI/2,0],below:[0,-Math.PI/2]};
+    const view3={yaw:0,pitch:0,zoom:1};
+    function cortex3d() {
+      if (!cache.c3) cache.c3=get(folder+'cortex3d.js','enc-cortex3d');
+      return cache.c3;
+    }
+    function hasGL() {
+      try { const c=el('canvas'); return !!(c.getContext('webgl')); } catch(e) { return false; }
+    }
+    function rotation(h) {
+      const B=h?[[0,1,0],[0,0,1],[1,0,0]]:[[0,-1,0],[0,0,1],[-1,0,0]];   // RAS -> screen right, up, towards the viewer: lateral view of the hemisphere
+      const t=h?-view3.yaw:view3.yaw, p=view3.pitch, ct=Math.cos(t), st=Math.sin(t), cp=Math.cos(p), sp=Math.sin(p);
+      const Y=[[ct,0,-st],[0,1,0],[st,0,ct]], X=[[1,0,0],[0,cp,-sp],[0,sp,cp]];
+      const mul=(A,C)=>A.map(r=>[0,1,2].map(j=>r[0]*C[0][j]+r[1]*C[1][j]+r[2]*C[2][j]));
+      return mul(X,mul(Y,B));
+    }
+    function brainRenderer(me) {
+      const cv=all('.en-space canvas'), W=600, H=800;
+      const glc=el('canvas'); glc.width=W; glc.height=H;
+      const gl=glc.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+      const sh=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+      const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;};
+      const PLACE='uniform mat3 R;uniform vec4 tf;vec4 place(vec3 q,float lift){vec3 c=R*q;return vec4(c.x*tf.x+tf.z,c.y*tf.y+tf.w,-c.z*0.45-lift,1.0);}';
+      const surf=prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;'+PLACE+'void main(){gl_Position=place(p,0.0);vN=R*n;vS=s;vV=v;}',
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float lo;'+
+        'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}'+
+        'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;float lit=0.56+0.5*max(dot(n,normalize(vec3(-0.3,0.45,1.0))),0.0);'+
+        'vec3 base=mix(vec3(0.87,0.875,0.89),vec3(0.62,0.625,0.65),smoothstep(-0.12,0.22,vS))*lit;'+
+        'float a=smoothstep(lo,lo+0.1,vV);vec3 col=hot(0.3+0.7*clamp((vV-lo)/(1.0-lo),0.0,1.0))*(0.78+0.22*min(lit,1.0));'+
+        'gl_FragColor=vec4(mix(base,col,a),1.0);}');
+      const line=prog('attribute vec3 p,o;attribute float sd;uniform vec2 px;'+PLACE+'void main(){vec4 a=place(p,0.004),b=place(o,0.004);vec2 d=(b.xy-a.xy)/px;float l=length(d);'+
+        'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*1.25*px;gl_Position=a;}','precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.92);}');
+      const U=(p,n)=>gl.getUniformLocation(p,n), A=(p,n)=>gl.getAttribLocation(p,n);
+      const buf=(arr,usage)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,usage||gl.STATIC_DRAW);return b;};
+      const N4=me.n4, N5=me.n5;
+      const hemis=me.hemis.map(hm=>{
+        const P=Float32Array.from(b64(hm.pos,Int16Array),x=>x/32000), T=b64(hm.tri,Uint16Array), S=Float32Array.from(new Int8Array(b64(hm.sulc,Uint8Array).buffer),x=>x/127);
+        const Nn=new Float32Array(P.length);
+        for (let k=0;k<T.length;k+=3) {
+          const a=3*T[k],b=3*T[k+1],c=3*T[k+2],ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2];
+          const nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;
+          for (const q of [a,b,c]) {Nn[q]+=nx;Nn[q+1]+=ny;Nn[q+2]+=nz;}
+        }
+        const BP=Float32Array.from(b64(hm.bpos,Int16Array),x=>x/32000), SG=b64(hm.bseg,Uint16Array), ns=SG.length/2;
+        const lp=new Float32Array(12*ns), lo=new Float32Array(12*ns), ld=new Float32Array(4*ns), li=new Uint16Array(6*ns);
+        for (let s=0;s<ns;s++) {
+          const a=SG[2*s],b=SG[2*s+1],ends=[[a,b,1],[a,b,-1],[b,a,-1],[b,a,1]];
+          ends.forEach(([u,w,sd],j)=>{for(let x=0;x<3;x++){lp[12*s+3*j+x]=BP[3*u+x];lo[12*s+3*j+x]=BP[3*w+x];}ld[4*s+j]=sd;});
+          li.set([4*s,4*s+1,4*s+2,4*s,4*s+2,4*s+3],6*s);
+        }
+        const sample=[]; for (let i=0;i<N5;i+=3) sample.push(i);
+        const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,T,gl.STATIC_DRAW);
+        const lib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,lib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,li,gl.STATIC_DRAW);
+        return {P,par:b64(hm.par,Uint16Array),labels:hm.labels,nt:T.length,nl:li.length,sample,v:new Float32Array(N5),
+          bP:buf(P),bN:buf(Nn),bS:buf(S),bV:buf(new Float32Array(N5),gl.DYNAMIC_DRAW),ib,lP:buf(lp),lO:buf(lo),lD:buf(ld),lib};
+      });
+      const aN=A(surf,'n'),aS=A(surf,'s'),aV=A(surf,'v'),uR=U(surf,'R'),uT=U(surf,'tf'),uLo=U(surf,'lo');
+      const aO=A(line,'o'),aD=A(line,'sd'),lR=U(line,'R'),lT=U(line,'tf'),lPx=U(line,'px');
+      const at=(loc,b,size)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);};
+      // one scale for both hemispheres and both maps: the turned meshes fit their halves of the canvas
+      function frame() {
+        const Rs=[0,1].map(rotation); let ext=0;
+        const box=hemis.map((hm,h)=>{
+          const R=Rs[h]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+          for (const i of hm.sample) {const p=hm.P.subarray(3*i,3*i+3),x=R[0][0]*p[0]+R[0][1]*p[1]+R[0][2]*p[2],y=R[1][0]*p[0]+R[1][1]*p[1]+R[1][2]*p[2];
+            if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+          ext=Math.max(ext,(x1-x0)/(W*0.94),(y1-y0)/(H*0.5*0.86));
+          return [(x0+x1)/2,(y0+y1)/2];
+        });
+        const k=view3.zoom/ext;   // pixels per unit of the mesh
+        return Rs.map((R,h)=>({R,k,cx:W/2-box[h][0]*k,cy:H*(0.25+0.5*h)+0.012*H+box[h][1]*k}));
+      }
+      return (signals,k) => {
+        cv.forEach(c=>{ if (c.width!==W||c.height!==H) { c.width=W; c.height=H; } });
+        const F=frame();
+        cv.forEach((c,j)=>{
+          const val=signals[j], s=k*2*N4;
+          gl.viewport(0,0,W,H); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+          hemis.forEach((hm,h)=>{
+            const f=F[h], v=hm.v, o=s+h*N4;
+            for (let i=0;i<N4;i++) v[i]=val[o+i]/255;
+            for (let i=N4,q=0;i<N5;i++,q+=2) v[i]=(v[hm.par[q]]+v[hm.par[q+1]])/2;
+            const m=new Float32Array([f.R[0][0],f.R[1][0],f.R[2][0],f.R[0][1],f.R[1][1],f.R[2][1],f.R[0][2],f.R[1][2],f.R[2][2]]);
+            const tf=[2*f.k/W,2*f.k/H,2*f.cx/W-1,1-2*f.cy/H];
+            gl.useProgram(surf); gl.uniformMatrix3fv(uR,false,m); gl.uniform4fv(uT,tf); gl.uniform1f(uLo,0.2);
+            at(0,hm.bP,3);at(aN,hm.bN,3);at(aS,hm.bS,1);gl.bindBuffer(gl.ARRAY_BUFFER,hm.bV);gl.bufferSubData(gl.ARRAY_BUFFER,0,v);at(aV,hm.bV,1);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,hm.ib);gl.drawElements(gl.TRIANGLES,hm.nt,gl.UNSIGNED_SHORT,0);
+            [aN,aS,aV].forEach(a=>gl.disableVertexAttribArray(a));
+            gl.useProgram(line); gl.uniformMatrix3fv(lR,false,m); gl.uniform4fv(lT,tf); gl.uniform2f(lPx,2/W,2/H);
+            gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+            at(0,hm.lP,3);at(aO,hm.lO,3);at(aD,hm.lD,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,hm.lib);gl.drawElements(gl.TRIANGLES,hm.nl,gl.UNSIGNED_SHORT,0);
+            [aO,aD].forEach(a=>gl.disableVertexAttribArray(a)); gl.disable(gl.BLEND);
+          });
+          const ctx=c.getContext('2d'); ctx.clearRect(0,0,W,H); ctx.drawImage(glc,0,0);
+          ctx.font='bold 22px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+          hemis.forEach((hm,h)=>{
+            const f=F[h], R=f.R;
+            for (const l of hm.labels) {
+              const nz=R[2][0]*l.n[0]+R[2][1]*l.n[1]+R[2][2]*l.n[2]; if (nz<0.3) continue;
+              const x=f.cx+f.k*(R[0][0]*l.p[0]+R[0][1]*l.p[1]+R[0][2]*l.p[2]), y=f.cy-f.k*(R[1][0]*l.p[0]+R[1][1]*l.p[1]+R[1][2]*l.p[2]);
+              ctx.globalAlpha=clamp((nz-0.3)/0.25,0,1); ctx.lineWidth=5; ctx.strokeStyle='rgba(30,32,48,.8)'; ctx.strokeText(l.t,x,y); ctx.fillStyle='#fff'; ctx.fillText(l.t,x,y);
+            }
+            ctx.globalAlpha=1; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.font='21px Arial'; ctx.fillStyle='#494c5b';
+            ctx.fillText(h?'Right hemisphere':'Left hemisphere',16,H*0.5*h+10); ctx.font='bold 22px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+          });
+        });
+      };
+    }
+    // without WebGL: the earlier pictures from the side, with the values of the vertices they use
+    function lateralFromIco4(g) {
+      const draw=cortexRenderer(g), u4=b64(g[0].u4,Uint16Array), n=u4.length;
+      return (signals,k)=>draw(signals.map(a=>{const o=new Uint8Array((k+1)*n),s=k*2562*2;for(let i=0;i<n;i++)o[k*n+i]=a[s+u4[i]];return o;}),k);
+    }
+    // turning: drag on a map (both maps and hemispheres follow), the buttons below, the arrow keys on a focused map; ctrl + wheel or a pinch zooms
+    let turning=null, glide=0;
+    function setupTurning() {
+      const space=q('.en-space'); if (space.dataset.turn) return; space.dataset.turn='1';
+      const bar=el('div','en-turn'); bar.setAttribute('role','group'); bar.setAttribute('aria-label','Cortex view'); bar.hidden=true;
+      for (const [nm,txt] of [['lateral','Side'],['medial','Inside'],['back','Back'],['below','Below']]) {
+        const b=el('button'); b.type='button'; b.dataset.turn=nm; b.textContent=txt; b.setAttribute('aria-pressed',String(nm==='lateral'));
+        b.onclick=()=>goTo(nm); bar.appendChild(b);
+      }
+      space.after(bar);
+      const redraw=()=>{ if (data && data.cortex==='full' && paintSpatial) paintSpatial(fields,seek); };
+      const mark=()=>bar.querySelectorAll('button').forEach(b=>{const [y,p]=VIEWS[b.dataset.turn];b.setAttribute('aria-pressed',String(Math.abs(view3.yaw-y)<0.05&&Math.abs(view3.pitch-p)<0.05));});
+      function goTo(nm) {
+        const [y1,p1]=VIEWS[nm], y0=view3.yaw, p0=view3.pitch, z0=view3.zoom, t0=performance.now();
+        let dy=((y1-y0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;
+        cancelAnimationFrame(glide);
+        const step=now=>{const a=STILL?1:ease((now-t0)/520);view3.yaw=y0+dy*a;view3.pitch=p0+(p1-p0)*a;view3.zoom=z0+(1-z0)*a;redraw();if(a<1)glide=requestAnimationFrame(step);else{view3.yaw=y1;mark();}};
+        glide=requestAnimationFrame(step);
+      }
+      all('.en-space canvas').forEach(c=>{
+        c.tabIndex=0;
+        c.addEventListener('pointerdown',e=>{if(!data||data.cortex!=='full'||!e.isPrimary)return;cancelAnimationFrame(glide);turning={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);c.classList.add('is-turning');});
+        c.addEventListener('pointermove',e=>{if(!turning||!c.hasPointerCapture(e.pointerId))return;
+          view3.yaw+=(e.clientX-turning.x)*0.012; if(e.pointerType==='mouse') view3.pitch=clamp(view3.pitch+(e.clientY-turning.y)*0.01,-1.57,1.57);
+          turning={x:e.clientX,y:e.clientY}; mark(); redraw();});
+        const end=()=>{turning=null;c.classList.remove('is-turning');};
+        c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end);
+        c.addEventListener('dblclick',()=>goTo('lateral'));
+        c.addEventListener('wheel',e=>{if(!data||data.cortex!=='full'||!e.ctrlKey)return;e.preventDefault();view3.zoom=clamp(view3.zoom*Math.exp(-e.deltaY*0.01),0.7,2.6);redraw();},{passive:false});
+        c.addEventListener('keydown',e=>{if(!data||data.cortex!=='full')return;const d={ArrowLeft:[-0.2,0],ArrowRight:[0.2,0],ArrowUp:[0,-0.2],ArrowDown:[0,0.2]}[e.key];if(!d)return;
+          e.preventDefault();view3.yaw+=d[0];view3.pitch=clamp(view3.pitch+d[1],-1.57,1.57);mark();redraw();});
+      });
+      return bar;
+    }
     // Project the complete set of measured and predicted channel values into the same geometry.
     function spaceRenderer(d) {
       all('.en-space canvas').forEach(c=>{ c.width=c.height=460; });
@@ -696,7 +847,7 @@
       const id=++request, keepSplit=key==='nsd' && key===current;
       try {
         if (!cache[key]) cache[key]=get(folder+key+'.js','enc-'+key);
-        const d=await cache[key], it=d.items[num], geo=d.cortex?await lateral():null;
+        const d=await cache[key], it=d.items[num], gl3=d.cortex==='full'&&hasGL(), geo=d.cortex&&!gl3?await lateral():null, geo3=gl3?await cortex3d():null;
         // NSD scenes are COCO photographs: not shown on this page (a dashed box stands in their place).
         const hide=key==='nsd', urls=[hide?'':src(it.pic)];
         if (!d.t) urls.push(src(it.pred),src(shared.checked&&it.matched?it.matched:it.meas));
@@ -724,9 +875,14 @@
         q('.en-compare').hidden=!!d.t; q('.en-view').hidden=!!d.t;
         q('.en-time').hidden=!d.t;q('.en-match').hidden=key!=='nsd';
         if (d.t) {
-          if (changed) paintSpatial=d.cortex?cortexRenderer(geo):spaceRenderer(d);
+          if (changed) {
+            if (gl3) { cache.brain=cache.brain||brainRenderer(geo3); paintSpatial=cache.brain; }
+            else paintSpatial=d.cortex==='full'?lateralFromIco4(geo):d.cortex?cortexRenderer(geo):spaceRenderer(d);
+          }
           fields=d.cortex?[b64(it.srcPred,Uint8Array),b64(it.srcMeas,Uint8Array)]:[i8(it.pred),i8(it.meas)];
           q('.en-space').classList.toggle('is-cortex',!!d.cortex);
+          q('.en-space').classList.toggle('is-3d',gl3);
+          const bar=setupTurning()||q('.en-turn'); bar.hidden=!gl3;
           slider.max=d.t.length-1;
           q('.en-end').textContent=d.t[d.t.length-1]+' ms';
           draw(d.start);if(!STILL)startPlayback();
