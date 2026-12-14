@@ -958,126 +958,139 @@
     var rgba = function (c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + clamp(a, 0, 1).toFixed(3) + ')'; };
     var F = data.F, fields = data.fields.map(function (f) {
       var xy = b64(f.xy, Int16Array), n = f.n, P = new Float32Array(2 * n); for (var i = 0; i < 2 * n; i++) P[i] = xy[i] / 32000;
-      return { name: f.name, sub: f.sub, what: f.what, key: f.key, n: n, xy: P, v: b64(f.v, Uint8Array), rgb: hex(f.key === 'fmri' ? '#d4452c' : COL[f.key]), ink: hex(COL[f.key]) };   // fMRI dots in the warm colours of its maps; its name in its own colour
+      return { name: f.name, sub: f.sub, what: f.what, key: f.key, n: n, xy: P, v: b64(f.v, Uint8Array), rgb: hex(f.key === 'fmri' ? '#d4452c' : COL[f.key]), ink: hex(COL[f.key]) };   // fMRI in the warm colours of its maps; its name in its own colour
     });
-    // the solid: points of its surface and its edges
-    var FORM = [], EDGE = [], i, th, z, x, y;
+    // the solid of the logo (x^2+y^2 <= 1, |z| <= 1, |y| <= (1-z)/2): seen along z a circle, along y a square, along x a triangle
+    var FORM = [], EDGE, HULL = [], i, th, z, x, y;
     for (i = 0; i < 1400; i++) { th = Math.random() * 6.2832; x = Math.cos(th); y = Math.sin(th); var zm = 1 - 2 * Math.abs(y); if (zm < -1) { i--; continue; } FORM.push([x, y, -1 + Math.random() * (zm + 1)]); }
-    for (i = 0; i < 420; i++) { var k = Math.sqrt(Math.random()); th = Math.random() * 6.2832; FORM.push([k * Math.cos(th), k * Math.sin(th), -1]); }
+    for (i = 0; i < 420; i++) { var k0 = Math.sqrt(Math.random()); th = Math.random() * 6.2832; FORM.push([k0 * Math.cos(th), k0 * Math.sin(th), -1]); }
     for (i = 0; i < 1100; i++) { z = -1 + 2 * Math.random(); y = (1 - z) / 2 * (Math.random() < 0.5 ? 1 : -1); var xm = Math.sqrt(Math.max(0, 1 - y * y)); FORM.push([(2 * Math.random() - 1) * xm, y, z]); }
     var base = [], rim = [], ridge = []; for (i = 0; i <= 96; i++) { th = i / 96 * 6.2832; base.push([Math.cos(th), Math.sin(th), -1]); rim.push([Math.cos(th), Math.sin(th), 1 - 2 * Math.abs(Math.sin(th))]); }
     for (i = 0; i <= 16; i++) ridge.push([-1 + i / 8, 0, 1]); EDGE = [base, rim, ridge];
-    var HULL = []; for (i = 0; i < 360; i++) { th = i / 360 * 6.2832; HULL.push([Math.cos(th), Math.sin(th), -1], [Math.cos(th), Math.sin(th), 1 - 2 * Math.abs(Math.sin(th))]); }   // every extreme point of the solid is on one of these two curves
+    for (i = 0; i < 120; i++) { th = i / 120 * 6.2832; HULL.push([Math.cos(th), Math.sin(th), -1], [Math.cos(th), Math.sin(th), 1 - 2 * Math.abs(Math.sin(th))]); }   // every extreme point of the solid is on these two curves
+    // each recording is the shadow the solid casts in its own direction: a turn and a tilt of its own
+    var VIEW = fields.map(function (f, k) { var a = 0.35 + k * 1.05, b = k % 2 ? -0.5 : 0.4; return [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)]; });
+    function hull(p) {                                                     // convex hull, monotone chain
+      p = p.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+      var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [], i;
+      for (i = 0; i < p.length; i++) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p[i]) <= 0) lo.pop(); lo.push(p[i]); }
+      for (i = p.length - 1; i >= 0; i--) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p[i]) <= 0) up.pop(); up.push(p[i]); }
+      lo.pop(); up.pop(); return lo.concat(up);
+    }
+    var trace = function (h) { ctx.beginPath(); ctx.moveTo(h[0][0], h[0][1]); for (var j = 1; j < h.length; j++) ctx.lineTo(h[j][0], h[j][1]); ctx.closePath(); };
 
     function layout() {
       var r = root.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2); W = r.width; H = r.height;
       cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      var wide = W >= 720, cx = W / 2; L.wide = wide; L.P = []; L.cols = [];
+      var wide = W >= 720, cx = W / 2; L.wide = wide; L.P = [];
       if (wide) {
-        L.form = [cx, H * 0.48]; L.rF = Math.min(H * 0.17, W * 0.085);
-        var dx = Math.min(W * 0.3, 360), ys = [0.17, 0.48, 0.79]; L.ps = Math.min(H * 0.122, W * 0.078, 70);
+        L.form = [cx, H * 0.46]; L.rF = Math.min(H * 0.23, W * 0.115);
+        var dx = Math.min(W * 0.34, 420), ys = [0.155, 0.475, 0.795]; L.ps = Math.min(H * 0.11, W * 0.07, 74);
         fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? dx : -dx), H * ys[row]]; });
       } else {
-        L.form = [cx, H * 0.15]; L.rF = Math.min(W * 0.15, 62); L.ps = Math.min(W * 0.17, 54);
-        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? 1 : -1) * W * 0.245, H * (0.42 + row * 0.215)]; });
+        L.form = [cx, H * 0.13]; L.rF = Math.min(W * 0.16, 64); L.ps = Math.min(W * 0.125, 46);
+        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? 1 : -1) * W * 0.25, H * (0.37 + row * 0.215)]; });
       }
-      BTN.forEach(function (b, k) { var P = L.P[k], s = L.ps * 1.3; b.style.left = (P[0] - s) + 'px'; b.style.top = (P[1] - s) + 'px'; b.style.width = 2 * s + 'px'; b.style.height = (2 * s + 22) + 'px'; });
+      // the cells of each shadow: a fixed grid; each cell shows the recorded unit nearest to it, so the layout of the recording survives inside the shape
+      var g = L.wide ? 6.4 : 5.6; L.g = g;
+      fields.forEach(function (f, k) {
+        var C = [], ext = L.ps * 1.2, sc = L.ps * 1.05;
+        for (var gy = -ext; gy <= ext; gy += g) for (var gx = -ext + ((Math.round(gy / g) & 1) && f.key !== 'fmri' ? g / 2 : 0); gx <= ext; gx += g) {
+          var ux = gx / sc, uy = gy / sc, best = 1e9, bi = 0;
+          for (var m = 0; m < f.n; m++) { var ddx = f.xy[2 * m] - ux, ddy = f.xy[2 * m + 1] - uy, d = ddx * ddx + ddy * ddy; if (d < best) { best = d; bi = m; } }
+          C.push(gx, gy, bi);
+        }
+        f.cells = C;
+      });
+      BTN.forEach(function (b, k) { var P = L.P[k], s = L.ps * 1.25; b.style.left = (P[0] - s) + 'px'; b.style.top = (P[1] - s) + 'px'; b.style.width = 2 * s + 'px'; b.style.height = (2 * s + 26) + 'px'; });
     }
 
-    // the form, projected: object -> screen with a slow turn
-    function rot(t) {
-      var a = t * 0.32, b = 0.42 + 0.12 * Math.sin(t * 0.21), ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
-      return function (p) { var X = ca * p[0] + sa * p[2], Z = -sa * p[0] + ca * p[2], Y = p[1]; var Y2 = cb * Y - sb * Z, Z2 = sb * Y + cb * Z; return [X, Y2, Z2]; };
-    }
-    function path(k, u) {                                              // from the edge of the form to the recording k
-      var P = L.P[k], F0 = L.form, x0 = L.A[k][0], y0 = L.A[k][1];
-      // wide: across to the inner side of the recording; narrow: down from the foot of the form, then into the inner side
-      var x1 = P[0] + (P[0] < F0[0] ? 1 : -1) * L.ps * (L.wide ? 1.25 : 1.08), y1 = P[1];
-      var mx = L.wide ? (x0 + x1) / 2 : F0[0], my = y1;   // narrow: bends into the gap between the two columns
-      return [(1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * my + u * u * y1];
+    function rot(t) {                                                      // the slow turn of the solid
+      var a = t * 0.3, b = 0.42 + 0.14 * Math.sin(t * 0.19), ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      return function (p) { var X = ca * p[0] + sa * p[2], Z = -sa * p[0] + ca * p[2], Y = p[1]; return [X, cb * Y - sb * Z, sb * Y + cb * Z]; };
     }
 
-    var PER = 2.8, BST = fields.map(function () { return 1; }), SLATE = [126, 130, 152];
+    var PER = 3.2, LV = fields.map(function () { return 0; }), SLATE = [126, 130, 152], INK = [22, 24, 44];
     function frame(now) {
       if (!onScreen) return requestAnimationFrame(frame);
-      var t = STILL ? 4 : Math.max(0, (now - t0) / 1000), act = held >= 0 ? held : Math.floor(t / PER) % fields.length, ph = held >= 0 ? 0.5 : (t / PER) % 1;
+      var t = STILL ? 4 : Math.max(0, (now - t0) / 1000), act = held >= 0 ? held : Math.floor(t / PER) % fields.length, k, j, f, P;
+      for (k = 0; k < fields.length; k++) LV[k] = STILL ? (k === act ? 1 : 0) : LV[k] + ((k === act ? 1 : 0) - LV[k]) * 0.08;
       ctx.clearRect(0, 0, W, H);
-      var F0 = L.form, rf = L.rF, R = rot(t), k, j, f, P;
+      var F0 = L.form, rf = L.rF, R = rot(t), ps = L.ps;
       var proj = function (q) { var pf = 1 / (1 - 0.16 * q[2]); return [F0[0] + rf * q[0] * pf, F0[1] - rf * q[1] * pf]; };
-      // where each thread leaves the form: the point of its outline furthest towards the recording
-      var HS = HULL.map(function (p) { return proj(R(p)); }); L.A = []; L.U = [];
+      var RH = HULL.map(R), SOL = hull(RH.map(proj));
+      // the shadows: the turning solid seen along each recording's own direction
+      var SH = fields.map(function (f, k) {
+        var V = VIEW[k], P = L.P[k], s = ps / 1.18;
+        return hull(RH.map(function (q) { var x1 = V[0] * q[0] + V[1] * q[2], z1 = -V[1] * q[0] + V[0] * q[2], y1 = V[2] * q[1] - V[3] * z1; return [P[0] + s * x1, P[1] - s * y1]; }));
+      });
+      // the light: from the solid out to each shadow, the beam of the one in the light brightest
       for (k = 0; k < fields.length; k++) {
-        P = L.P[k]; var tx = P[0] + (P[0] < F0[0] ? 1 : -1) * L.ps * (L.wide ? 1.25 : 1.08) - F0[0], ty = P[1] - F0[1], tl = Math.hypot(tx, ty) || 1, best = -1e9, bi = 0;
-        tx /= tl; ty /= tl; L.U[k] = [tx, ty];
-        for (j = 0; j < HS.length; j++) { var d = (HS[j][0] - F0[0]) * tx + (HS[j][1] - F0[1]) * ty; if (d > best) { best = d; bi = j; } }
-        L.A[k] = HS[bi];
+        f = fields[k]; P = L.P[k]; var lv = LV[k]; if (!L.wide && lv < 0.02) continue;
+        var a = L.wide ? 0.035 + 0.2 * lv : 0.18 * lv, gr = ctx.createLinearGradient(F0[0], F0[1], P[0], P[1]);
+        gr.addColorStop(0, rgba(f.rgb, 0)); gr.addColorStop(0.35, rgba(f.rgb, a * 0.5)); gr.addColorStop(1, rgba(f.rgb, a));
+        trace(hull(SOL.concat(SH[k]))); ctx.fillStyle = gr; ctx.fill();
       }
-      // threads from the form to every recording; the one in the light, brighter, with light running along it
-      for (k = 0; k < fields.length; k++) {
-        f = fields[k]; var on = k === act; ctx.beginPath();
-        for (j = 0; j <= 24; j++) { P = path(k, j / 24); j ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]); }
-        if (!on && !L.wide) continue; ctx.strokeStyle = on ? rgba(f.rgb, 0.55) : 'rgba(22,24,44,0.1)'; ctx.lineWidth = on ? 1.6 : 1; ctx.setLineDash(on ? [] : [2, 4]); ctx.stroke(); ctx.setLineDash([]);
-        if (on && !STILL) for (j = 0; j < 5; j++) { var u = ((t * 0.7 + j / 5) % 1); P = path(k, u); ctx.fillStyle = rgba(f.rgb, 0.85 * Math.sin(Math.PI * u)); ctx.beginPath(); ctx.arc(P[0], P[1], 2.4, 0, 6.2832); ctx.fill(); }
-      }
-      // the recordings: every electrode, unit, voxel or cortical source as a dot; its measured response over time
+      // each shadow: a dark shape in the colour of its recording, made of the recorded units, alive with the measured response
       fields.forEach(function (f, k) {
-        var P = L.P[k], on = k === act, s = L.ps * (f.key === 'fmri' ? 0.92 : 1), fr = ((t / 3.6 + k * 0.17) % 1) * (F - 1), f0 = fr | 0, w = fr - f0, f1 = Math.min(F - 1, f0 + 1);
-        var hi = on ? 1 : 0.42, base = f0 * f.n, base1 = f1 * f.n, tint = mix(f.rgb, [255, 255, 255], 0.72), dark = mix(f.rgb, [10, 12, 30], 0.35);
-        if (on) { var g = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], s * 1.6); g.addColorStop(0, rgba(f.rgb, 0.1)); g.addColorStop(1, rgba(f.rgb, 0)); ctx.fillStyle = g; ctx.fillRect(P[0] - s * 1.7, P[1] - s * 1.7, s * 3.4, s * 3.4); }
-        for (var i = 0; i < f.n; i++) {
-          var v = (f.v[base + i] * (1 - w) + f.v[base1 + i] * w) / 255, x = P[0] + f.xy[2 * i] * s, y = P[1] + f.xy[2 * i + 1] * s;
-          if (v < 0.1) { ctx.fillStyle = 'rgba(150,154,170,' + (0.32 * (0.6 + 0.4 * hi)).toFixed(3) + ')'; ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8); continue; }
-          var c = v < 0.6 ? mix(tint, f.rgb, v / 0.6) : mix(f.rgb, dark, (v - 0.6) / 0.4), rr = 1 + 1.3 * v;
-          ctx.fillStyle = rgba(c, (0.35 + 0.65 * v) * hi + (1 - hi) * 0.18); ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.fill();
+        var P = L.P[k], lv = LV[k], h = SH[k], fr = ((t / 3.6 + k * 0.17) % 1) * (F - 1), f0 = fr | 0, w = fr - f0, f1 = Math.min(F - 1, f0 + 1), b0 = f0 * f.n, b1 = f1 * f.n;
+        var body = mix(f.rgb, [255, 255, 255], 0.6 - 0.55 * lv), dim = 0.6 + 0.4 * lv, deep = mix(f.rgb, INK, 0.5), C = f.cells, g = L.g;
+        // the shadow cast in coloured light: the shape in the colour of its recording, its units inside it, darker where they respond
+        ctx.save(); trace(h); var bg = ctx.createLinearGradient(P[0], P[1] - ps, P[0], P[1] + ps); bg.addColorStop(0, rgb(mix(body, [255, 255, 255], 0.18))); bg.addColorStop(1, rgb(body));
+        ctx.fillStyle = bg; ctx.fill(); ctx.clip();
+        for (var i = 0; i < C.length; i += 3) {
+          var x = P[0] + C[i], y = P[1] + C[i + 1], m = C[i + 2], v = (f.v[b0 + m] * (1 - w) + f.v[b1 + m] * w) / 255;
+          v = Math.sqrt(v);                                                                                                 // colour scale only
+          var c = v < 0.3 ? [255, 255, 255] : mix(f.rgb, deep, (v - 0.3) / 0.7), al = (v < 0.3 ? 0.42 : 0.35 + 0.65 * v) * dim;
+          ctx.fillStyle = rgba(c, al);
+          if (f.key === 'fmri') { var e = g * (0.45 + 0.45 * v); ctx.fillRect(x - e / 2, y - e / 2, e, e); }                       // voxels
+          else if (f.key === 'spk') { var hh = g * (0.45 + 0.5 * v); ctx.fillRect(x - 0.8, y - hh / 2, 1.6, hh); }               // spikes, as ticks of a raster
+          else { ctx.beginPath(); ctx.arc(x, y, v < 0.3 ? 1 : 1 + 1.9 * v, 0, 6.2832); ctx.fill(); }                        // sources and electrodes
         }
-        // its name, and what the dots are
-        var ly = P[1] + L.ps * 1.12 + 14; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-        ctx.font = '600 ' + (L.wide ? 15 : 13.5) + 'px Outfit, Arial, sans-serif'; var nm = f.name, w1 = ctx.measureText(nm).width;
-        var sub = L.wide ? '  ' + f.what : '  ' + f.sub; ctx.font = (L.wide ? 12.5 : 11.5) + 'px Arial, sans-serif'; var w2 = ctx.measureText(sub).width, x0 = P[0] - (w1 + w2) / 2;
-        ctx.textAlign = 'left'; ctx.font = '600 ' + (L.wide ? 15 : 13.5) + 'px Outfit, Arial, sans-serif'; ctx.fillStyle = on ? rgb(f.ink) : rgba(f.ink, 0.75); ctx.fillText(nm, x0, ly);
-        ctx.font = (L.wide ? 12.5 : 11.5) + 'px Arial, sans-serif'; ctx.fillStyle = 'rgba(122,126,141,' + (on ? 1 : 0.8) + ')'; ctx.fillText(sub, x0 + w1, ly);
+        ctx.restore();
+        trace(h); ctx.strokeStyle = rgba(f.rgb, 0.3 + 0.55 * lv); ctx.lineWidth = 1 + 0.6 * lv; ctx.lineJoin = 'round'; ctx.stroke();
+        // its name, and what its units are
+        var ly = P[1] + ps * 1.3 + 12, big = L.wide ? 15 : 13.5, sm = L.wide ? 12.5 : 11.5;
+        ctx.textBaseline = 'alphabetic'; ctx.font = '600 ' + big + 'px Outfit, Arial, sans-serif'; var w1 = ctx.measureText(f.name).width;
+        var sub = '  ' + (L.wide ? f.what : f.sub); ctx.font = sm + 'px Arial, sans-serif'; var w2 = ctx.measureText(sub).width, x0 = P[0] - (w1 + w2) / 2;
+        ctx.textAlign = 'left'; ctx.font = '600 ' + big + 'px Outfit, Arial, sans-serif'; ctx.fillStyle = rgba(f.ink, 0.72 + 0.28 * lv); ctx.fillText(f.name, x0, ly);
+        ctx.font = sm + 'px Arial, sans-serif'; ctx.fillStyle = 'rgba(122,126,141,' + (0.8 + 0.2 * lv) + ')'; ctx.fillText(sub, x0 + w1, ly);
       });
       // the species, a bracket beside each group (wide screens)
-      if (L.wide) {
-        SPECIES.forEach(function (sp) {
-          var ks = []; fields.forEach(function (f, k) { if (f.sub === sp) ks.push(k); }); if (!ks.length) return;
-          var right = L.P[ks[0]][0] > F0[0], xb = L.P[ks[0]][0] + (right ? 1 : -1) * L.ps * 1.62, ya = L.P[ks[0]][1] - L.ps * 0.95, yb = L.P[ks[ks.length - 1]][1] + L.ps * 0.95, d = right ? -6 : 6;
-          ctx.strokeStyle = 'rgba(22,24,44,0.28)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(xb + d, ya); ctx.lineTo(xb, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb + d, yb); ctx.stroke();
-          ctx.save(); ctx.translate(xb + (right ? 14 : -14), (ya + yb) / 2); ctx.rotate(right ? Math.PI / 2 : -Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = '600 12px Outfit, Arial, sans-serif'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0.16em'; ctx.fillStyle = '#474a58'; ctx.fillText(NAME[sp].toUpperCase(), 0, 0); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
-        });
-      }
-      // the form: a soft shadow under it, its surface as dots, its edges as lines; each side in the colour of the recording it faces
-      var sh = ctx.createRadialGradient(F0[0], F0[1] + rf * 1.32, 0, F0[0], F0[1] + rf * 1.32, rf * 1.1); sh.addColorStop(0, 'rgba(40,40,80,0.13)'); sh.addColorStop(1, 'rgba(40,40,80,0)');
-      ctx.save(); ctx.translate(F0[0], F0[1] + rf * 1.32); ctx.scale(1, 0.22); ctx.translate(-F0[0], -(F0[1] + rf * 1.32)); ctx.fillStyle = sh; ctx.fillRect(F0[0] - rf * 1.2, F0[1] + rf * 0.2, rf * 2.4, rf * 2.3); ctx.restore();
-      for (k = 0; k < fields.length; k++) { var goal = k === act ? (L.wide ? 3.2 : 9) : 1; BST[k] = STILL ? goal : BST[k] + (goal - BST[k]) * 0.07; }
-      var KAP = L.wide ? 16 : 30;
-      var tint = function (sx, sy, out) {                                  // colour of the solid at a point of the screen
+      if (L.wide) SPECIES.forEach(function (sp) {
+        var ks = []; fields.forEach(function (f, k) { if (f.sub === sp) ks.push(k); }); if (!ks.length) return;
+        var right = L.P[ks[0]][0] > F0[0], xb = L.P[ks[0]][0] + (right ? 1 : -1) * ps * 1.75, ya = L.P[ks[0]][1] - ps * 1.15, yb = L.P[ks[ks.length - 1]][1] + ps * 1.15, d = right ? -6 : 6;
+        ctx.strokeStyle = 'rgba(22,24,44,0.26)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(xb + d, ya); ctx.lineTo(xb, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb + d, yb); ctx.stroke();
+        ctx.save(); ctx.translate(xb + (right ? 14 : -14), (ya + yb) / 2); ctx.rotate(right ? Math.PI / 2 : -Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '600 12px Outfit, Arial, sans-serif'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0.16em'; ctx.fillStyle = '#474a58'; ctx.fillText(NAME[sp].toUpperCase(), 0, 0); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
+      });
+      // the solid, over its beams: each side in the colour of the shadow it faces, the side in the light reaching further
+      var U = fields.map(function (f, k) { var dx = L.P[k][0] - F0[0], dy = L.P[k][1] - F0[1], n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n]; }), KAP = L.wide ? 14 : 30;
+      var tint = function (sx, sy) {
         var dx = sx - F0[0], dy = sy - F0[1], r = Math.hypot(dx, dy); if (r < 1e-3) return SLATE;
         dx /= r; dy /= r; var S = 0, c0 = 0, c1 = 0, c2 = 0;
-        for (var m = 0; m < fields.length; m++) { var w = Math.exp(KAP * (dx * L.U[m][0] + dy * L.U[m][1] - 1)) * BST[m], c = fields[m].rgb; S += w; c0 += w * c[0]; c1 += w * c[1]; c2 += w * c[2]; }
-        var a = clamp(S * 1.4, 0, 1) * clamp(r / (rf * 0.3), 0, 1); return mix(SLATE, [c0 / S, c1 / S, c2 / S], a);
+        for (var m = 0; m < fields.length; m++) { var w = Math.exp(KAP * (dx * U[m][0] + dy * U[m][1] - 1)) * (1 + (L.wide ? 2.4 : 8) * LV[m]), c = fields[m].rgb; S += w; c0 += w * c[0]; c1 += w * c[1]; c2 += w * c[2]; }
+        return mix(SLATE, [c0 / S, c1 / S, c2 / S], clamp(S * 1.4, 0, 1) * clamp(r / (rf * 0.3), 0, 1));
       };
-      var ac = fields[act].rgb, Ac = L.A[act], gx = (F0[0] + Ac[0]) / 2, gy = (F0[1] + Ac[1]) / 2, glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, rf * 1.6); glow.addColorStop(0, rgba(ac, 0.16)); glow.addColorStop(1, rgba(ac, 0)); ctx.fillStyle = glow; ctx.fillRect(gx - rf * 1.7, gy - rf * 1.7, rf * 3.4, rf * 3.4);
+      var sh = ctx.createRadialGradient(F0[0], F0[1] + rf * 1.32, 0, F0[0], F0[1] + rf * 1.32, rf * 1.1); sh.addColorStop(0, 'rgba(40,40,80,0.13)'); sh.addColorStop(1, 'rgba(40,40,80,0)');
+      ctx.save(); ctx.translate(F0[0], F0[1] + rf * 1.32); ctx.scale(1, 0.22); ctx.translate(-F0[0], -(F0[1] + rf * 1.32)); ctx.fillStyle = sh; ctx.fillRect(F0[0] - rf * 1.2, F0[1] + rf * 0.2, rf * 2.4, rf * 2.3); ctx.restore();
+      trace(SOL); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();                  // the solid is lit: its body hides the beams behind it
       for (i = 0; i < FORM.length; i++) {
-        var q = R(FORM[i]), pf = 1 / (1 - 0.16 * q[2]), sx = F0[0] + rf * q[0] * pf, sy = F0[1] - rf * q[1] * pf, lit = 0.45 + 0.55 * (q[2] * 0.5 + 0.5);
-        ctx.fillStyle = rgba(tint(sx, sy), 0.36 * lit); ctx.fillRect(sx - 0.8, sy - 0.8, 1.6, 1.6);
+        var q = R(FORM[i]), pq = proj(q), lit = 0.45 + 0.55 * (q[2] * 0.5 + 0.5);
+        ctx.fillStyle = rgba(tint(pq[0], pq[1]), 0.5 * lit); ctx.fillRect(pq[0] - 0.85, pq[1] - 0.85, 1.7, 1.7);
       }
       ctx.lineCap = 'round';
       EDGE.forEach(function (E) {
         for (var j = 1; j < E.length; j++) {
-          var A = R(E[j - 1]), B = R(E[j]), pa = 1 / (1 - 0.16 * A[2]), pb = 1 / (1 - 0.16 * B[2]), zz = (A[2] + B[2]) / 2;
-          var ax = F0[0] + rf * A[0] * pa, ay = F0[1] - rf * A[1] * pa, bx = F0[0] + rf * B[0] * pb, by = F0[1] - rf * B[1] * pb;
-          ctx.strokeStyle = rgba(tint((ax + bx) / 2, (ay + by) / 2), 0.3 + 0.6 * (zz * 0.5 + 0.5)); ctx.lineWidth = 1 + 0.9 * (zz * 0.5 + 0.5);
-          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          var A = R(E[j - 1]), B = R(E[j]), pa = proj(A), pb = proj(B), zz = (A[2] + B[2]) / 2;
+          ctx.strokeStyle = rgba(tint((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2), 0.35 + 0.6 * (zz * 0.5 + 0.5)); ctx.lineWidth = 1.2 + 1.3 * (zz * 0.5 + 0.5);
+          ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
         }
       });
-      var An = L.A[act]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(An[0], An[1], 4.6, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = rgb(fields[act].rgb); ctx.beginPath(); ctx.arc(An[0], An[1], 3.2, 0, 6.2832); ctx.fill();
       if (!STILL) requestAnimationFrame(frame);
     }
 
-    // a button over each recording: pointer and keyboard hold the light, a click opens it in the 3-D view
+    // a button over each shadow: pointer and keyboard hold the light, a click opens the recording in the 3-D view
     BTN = fields.map(function (f, k) {
       var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', f.name + ', ' + f.sub + ': open in the 3-D view');
       var hold = function () { held = k; if (STILL) requestAnimationFrame(frame); }, free = function () { held = -1; if (STILL) requestAnimationFrame(frame); };
@@ -1088,7 +1101,7 @@
       });
       hot.appendChild(b); return b;
     });
-    window.addEventListener('resize', function () { layout(); if (STILL) requestAnimationFrame(frame); });
+    var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { layout(); if (STILL) requestAnimationFrame(frame); }, 120); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; }).observe(root);
     layout(); requestAnimationFrame(frame); root.classList.add('ready');
   }
