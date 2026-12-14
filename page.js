@@ -1002,7 +1002,7 @@
     var PER = 2.8;
     function frame(now) {
       if (!onScreen) return requestAnimationFrame(frame);
-      var t = STILL ? 4 : (now - t0) / 1000, act = held >= 0 ? held : Math.floor(t / PER) % fields.length, ph = held >= 0 ? 0.5 : (t / PER) % 1;
+      var t = STILL ? 4 : Math.max(0, (now - t0) / 1000), act = held >= 0 ? held : Math.floor(t / PER) % fields.length, ph = held >= 0 ? 0.5 : (t / PER) % 1;
       ctx.clearRect(0, 0, W, H);
       var F0 = L.form, rf = L.rF, R = rot(t), k, j, f, P;
       // threads from the form to every recording; the one in the light, brighter, with light running along it
@@ -1074,6 +1074,15 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; }).observe(root);
     layout(); requestAnimationFrame(frame); root.classList.add('ready');
   }
+  // the top bar marks the section in view
+  (function () {
+    var links = $$('.top nav a'), map = {}; links.forEach(function (x) { map[x.getAttribute('href').slice(1)] = x; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { if (e.isIntersecting) { var cur = map[e.target.id] || null; links.forEach(function (x) { x.classList.toggle('on', x === cur); }); } });   // a section without a link (first screen, close-up) marks none
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    $$('main > section').forEach(function (sec) { io.observe(sec); });
+  })();
   var forms = $('#forms');
   if (forms) get('assets/demo/shadows.js', 'shadows').then(function (d) { Forms(forms, d); }).catch(function (e) { forms.classList.add('failed'); console.error(e); });
 
