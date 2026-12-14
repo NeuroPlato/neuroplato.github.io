@@ -718,3 +718,6 @@ section + section { border-top-color: rgba(22, 24, 44, 0.06); }
   .tr-pane { padding: 12px 12px 10px; }
   .tr-slow { display: none; }
 }
+.ver-note { margin: 18px 0 0; padding: 8px 12px; max-width: 78ch; font-size: 13.5px; color: var(--ink-2); background: #fff8e6; border-left: 3px solid #d9a21b; border-radius: 0 8px 8px 0; }
+.ver-note b { color: var(--todo); }
+#results .ver-note { margin: 0 0 18px; }

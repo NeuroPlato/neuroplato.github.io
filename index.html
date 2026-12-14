@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
 <link rel="apple-touch-icon" href="assets/logo/neuroplato-mark-corner-180.png">
-<link rel="stylesheet" href="style.css?v=883f7f0b">
+<link rel="stylesheet" href="style.css?v=7d497f46">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -102,6 +102,8 @@
     <p class="kicker">Overview</p>
     <h2>One model for image-evoked brain activity</h2>
     <p class="lead">Recordings of humans, macaques and mice share one representation space with the images that evoked them. So one model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, recording types and species.</p>
+
+    <p class="ver-note"><b>arXiv version.</b> All numbers, figures and examples on this page are results of the arXiv version of the paper, whose base model was pretrained on human and macaque recordings. Results of the base model with mouse recordings in pretraining will replace them.</p>
 
     <figure class="reveal">
       <div class="fig"><a class="zoom" href="assets/fig/overview_data_tasks.png"><img loading="lazy" src="assets/fig/overview_data_tasks.png" width="2125" height="565" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a></div>
@@ -315,7 +317,7 @@
         <span class="tr-clock">0 ms</span><span class="tr-slow"></span>
       </div>
       <p class="tr-note"></p>
-      <p class="tr-fine">Only the source recording goes in; the image does not. Every pair is a test image of the paper’s conversion benchmark (Fig. 4), read out of the current model; the eight images of a pair run at even steps from the best-predicted test image to the median one. r: pattern correlation between translation and recording over reliable channels and times, both taken relative to the mean over the test images. Pictures are licence-free pictures of the same concepts, not the stimuli.</p>
+      <p class="tr-fine">Only the source recording goes in; the image does not. Every pair is a test image of the paper’s conversion benchmark (Fig. 4), read out of the model of the arXiv version; the eight images of a pair run at even steps from the best-predicted test image to the median one. r: pattern correlation between translation and recording over reliable channels and times, both taken relative to the mean over the test images. Pictures are licence-free pictures of the same concepts, not the stimuli.</p>
     </div>
 
     <figure class="reveal">
@@ -411,6 +413,7 @@
   <div class="wrap" data-tabs>
     <p class="kicker">More results</p>
     <h2>Every data set, scaling and shared structure</h2>
+    <p class="ver-note"><b>arXiv version.</b> Its base model was pretrained on human and macaque recordings.</p>
 
     <div class="tabs" role="tablist" aria-label="Results">
       <button type="button" role="tab" data-tab="benchmarks">All data sets</button>
@@ -501,6 +504,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=883f7f0b"></script>
+<script src="page.js?v=7d497f46"></script>
 </body>
 </html>
