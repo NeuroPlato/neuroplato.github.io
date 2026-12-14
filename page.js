@@ -369,10 +369,10 @@
 
   // mouse: image reconstruction examples
   function Mouse(root, data) {
-    // every test image is one row: seen image, NeuroPlato, ridge regression (the names stand above the columns; on a narrow screen on each picture)
+    // every test image is one row: seen image, NeuroPlato, MEIcoder (the comparison method of Fig. 5 b) (the names stand above the columns; on a narrow screen on each picture)
     var items = data.du, rows = $('.mg-rows', root), box = $('.mg', root), more = $('.mg-more', root), sz = data.size || [528, 132];
-    var cols = [['seen', 'Seen image', ''], ['recon', 'NeuroPlato', 'np'], ['ridge', 'Ridge regression', '']];
-    var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', ridge: 'Natural texture {n} reconstructed by ridge regression' };
+    var cols = [['seen', 'Seen image', ''], ['recon', 'NeuroPlato', 'np'], ['meicoder', 'MEIcoder', '']];
+    var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', meicoder: 'Natural texture {n} reconstructed by MEIcoder' };
     items.forEach(function (it, q) {
       rows.appendChild(el('div', 'mg-row', cols.map(function (c) {
         return '<figure class="' + c[2] + '"><img loading="lazy" width="' + sz[0] + '" height="' + sz[1] + '" src="assets/demo/mouse/du_' + it.id + '_' + c[0] + '.jpg" alt="' + alt[c[0]].replace('{n}', q + 1) + '"><figcaption>' + c[1] + '</figcaption></figure>';
