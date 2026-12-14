@@ -56,7 +56,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .top-in { max-width: var(--wide-w); margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 28px; }
 .brand { display: block; flex: none; }
-.brand svg { height: 22px; width: auto; display: block; }
+.brand svg { height: 28px; width: auto; display: block; }
 .top nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .top nav::-webkit-scrollbar { display: none; }
 .top nav a { text-decoration: none; color: var(--ink-2); font-family: var(--display); font-weight: 500; font-size: 15px; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
@@ -108,7 +108,7 @@ figcaption a, .ex-note a { color: var(--ink-2); white-space: nowrap; }
 }
 .hero-text { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 .hero-text p { margin-left: auto; margin-right: auto; }
-.wordmark svg { width: min(100%, 640px); height: auto; display: block; margin: 0 auto; }
+.wordmark svg { width: min(100%, 720px); height: auto; display: block; margin: 0 auto; }
 .title { font-family: var(--display); font-size: clamp(27px, 3.5vw, 50px); line-height: 1.14; letter-spacing: -0.025em; color: var(--ink); font-weight: 700; margin-top: 26px; max-width: 26em; }
 .title span { display: block; width: max-content; max-width: 100%; margin: 0 auto; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .authors { margin-top: 34px; color: var(--ink); font-family: var(--display); font-weight: 500; font-size: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 34px; }
@@ -508,8 +508,8 @@ footer p + p { margin-top: 10px; }
   section { padding: 52px 0; }
   .wrap, .top-in, .hero-text, .hero-note { padding-left: 16px; padding-right: 16px; }
   .top-in { gap: 12px; }
-  .brand svg { height: 18px; }
-  .wordmark svg { width: min(100%, 330px); }
+  .brand svg { height: 22px; }
+  .wordmark svg { width: min(100%, 340px); }
   .hero { padding-top: 36px; }
   .title { margin-top: 18px; }
   .authors { margin-top: 22px; }
