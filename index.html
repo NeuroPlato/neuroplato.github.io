@@ -154,12 +154,12 @@
       </li>
       <li class="reveal">
         <h3>Read out in any direction</h3>
-        <p>Similarity search and a frozen diffusion model give the image; a multimodal detokenizer gives the response in any target recording, from an image or from another recording.</p>
+        <p>Similarity search and a frozen diffusion model give the image; a source-mixing detokenizer gives the response in any target recording, from an image or from another recording.</p>
       </li>
     </ol>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="690" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a multimodal detokenizer leads back to recordings, and a linear prior with a frozen diffusion model to images."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="697" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a read-out with a frozen diffusion model to images."></a></div>
       <figcaption>Architecture.</figcaption>
     </figure>
   </div>
@@ -172,7 +172,7 @@
       <div>
         <p class="kicker">Decoding</p>
         <h2>From brain activity to the seen image</h2>
-        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 25.8 and 19.8 percentage points above the strongest baselines of the paper’s main comparison on THINGS-EEG2 (CBraMod) and THINGS-MEG (ATM-S).</p>
+        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 22.1 and 19.8 percentage points above the strongest baselines on THINGS-EEG2 (UBM) and THINGS-MEG (ATM-S).</p>
         <p class="muted">For participants absent from training, the same decoder works without labelled calibration data (chance, 0.5%).</p>
       </div>
       <ul class="stats reveal">
@@ -432,7 +432,7 @@
       </div>
       <figure>
         <div class="fig"><a class="zoom" href="assets/fig/summary_radars.png"><img loading="lazy" src="assets/fig/summary_radars.png" width="2017" height="761" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a></div>
-        <figcaption>NeuroPlato (black) and the best comparison method (grey) on every data set, for the three tasks.</figcaption>
+        <figcaption>NeuroPlato (black) and the best comparison method (grey) on every data set, for the three tasks. Mouse encoding scores come from an encoder adapted to mouse recordings, except for Du25 (asterisk, not noise-normalized).</figcaption>
       </figure>
     </article>
 
