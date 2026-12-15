@@ -154,12 +154,12 @@
       </li>
       <li class="reveal">
         <h3>Read out in any direction</h3>
-        <p>Similarity search and a frozen diffusion model give the image; a source-mixing detokenizer gives the response in any target recording, from an image or from another recording.</p>
+        <p>Similarity search retrieves the image, and a neural conditioner with a frozen diffusion model reconstructs it; a source-mixing detokenizer gives the response in any target recording, from an image or from another recording.</p>
       </li>
     </ol>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="697" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a read-out with a frozen diffusion model to images."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="697" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a neural conditioner with a frozen diffusion model to images."></a></div>
       <figcaption>Architecture.</figcaption>
     </figure>
   </div>
@@ -194,7 +194,7 @@
         </div>
       </div>
       <div class="ex-strip" aria-label="Test images"></div>
-      <p class="ex-note">Selected test images that the model retrieved first. Pictures are licence-free pictures of the same concepts, not the stimuli. <a class="zoom" href="assets/fig/decoding_examples.png">Open the paper's figure</a></p>
+      <p class="ex-note">Selected test images that the model retrieved first. Pictures are licence-free pictures of the same concepts, not the stimuli. <a class="zoom" href="assets/fig/decoding_examples.png">Open the full figure</a></p>
     </div>
   </div>
   <div class="wall-in" aria-label="Images reconstructed from brain activity">
