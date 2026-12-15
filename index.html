@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
 <link rel="apple-touch-icon" href="assets/logo/neuroplato-mark-corner-180.png">
-<link rel="stylesheet" href="style.css?v=2c097336">
+<link rel="stylesheet" href="style.css?v=02a0a6f4">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -390,25 +390,24 @@
 
     <div class="mz mz-video reveal" id="video-reconstruction">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Six 8-second test clips of Sensorium 2023, reconstructed by NeuroPlato and by Bauer et al. (2025) from the same calcium imaging of one mouse's visual cortex. Each pair of tiles is one clip; the two reconstructions play in sync.</p>
+      <p class="mz-sub">Six test clips of Sensorium 2023: the video the mouse saw, and what NeuroPlato and Bauer et al. (2025) reconstruct from the same calcium imaging.</p>
       <div class="mg-heads" aria-hidden="true">
-        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
-        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
-        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
       </div>
       <div class="vid vid-wide">
-        <video muted loop playsinline preload="none" width="2058" height="370" poster="assets/video/mouse_rec.jpg" aria-label="Six clips, three per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
-          <source src="assets/video/mouse_rec.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_bauer.jpg" aria-label="Six clips, two per row. Each group plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right; a white outline marks the evaluation mask of Bauer et al. on the seen video and on their reconstruction.">
+          <source src="assets/video/mouse_bauer.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="vid vid-narrow">
-        <video muted loop playsinline preload="none" width="1316" height="556" poster="assets/video/mouse_rec_narrow.jpg" aria-label="Six clips, two per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
-          <source src="assets/video/mouse_rec_narrow.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_bauer_narrow.jpg" aria-label="Six clips, one per row. Each row plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right; a white outline marks the evaluation mask of Bauer et al. on the seen video and on their reconstruction.">
+          <source src="assets/video/mouse_bauer_narrow.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">Selected clips. The seen videos of Sensorium 2023 are not reproduced on this page. We retrained the method of Bauer et al. with an ensemble of seven models; it reconstructs only around its evaluation mask (white outline, 14.2% of the frame for this mouse), and the rest stays grey. Both columns show the full frame on the same grey scale.</p>
+      <p class="ex-note">Selected clips. White outline: the evaluation mask of Bauer et al. (14.2% of the frame); their method reconstructs only inside it, the rest stays grey. Bauer et al. rerun with their seven-model ensemble. Seen videos: Sensorium 2023 (Turishcheva et al. 2023).</p>
     </div>
   </div>
 </section>
@@ -510,6 +509,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=2c097336"></script>
+<script src="page.js?v=02a0a6f4"></script>
 </body>
 </html>
