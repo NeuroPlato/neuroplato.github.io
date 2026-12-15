@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo/neuroplato-mark-corner.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/neuroplato-mark-corner-32.png">
 <link rel="apple-touch-icon" href="assets/logo/neuroplato-mark-corner-180.png">
-<link rel="stylesheet" href="style.css?v=ae0d78ee">
+<link rel="stylesheet" href="style.css?v=2c097336">
 <!-- Items that wait for the authors carry the classes "tbf", "tbf-box" or "btn todo". -->
 </head>
 <body>
@@ -48,11 +48,11 @@
     <p class="affils"><span><sup>1</sup>Center for Life Sciences and Artificial Intelligence, School of Life Sciences</span><span><sup>2</sup>Department of Psychological and Cognitive Sciences</span><br class="affil-br"><span><sup>3</sup>IDG/McGovern Institute for Brain Research</span><span><sup>4</sup>Tsinghua-Peking Center for Life Sciences</span></p>
     <p class="affils affil-uni">Tsinghua University, Beijing, China <i aria-hidden="true">·</i> <span><sup>*</sup>Corresponding authors</span></p>
   <ul class="links">
-    <li><span class="btn todo" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M15 2v5h5"/></svg>Paper <small>to be filled</small></span></li>
-    <li><a class="btn" data-lab href="https://huggingface.co/spaces/NeuroPlato/NeuroPlato" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Demo</a></li>
-    <li><a class="btn" href="https://github.com/NeuroPlato/NeuroPlato" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5 M15 7l5 5-5 5"/></svg>Code</a></li>
-    <li><a class="btn" href="https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Data</a></li>
-    <li><a class="btn" href="https://huggingface.co/NeuroPlato" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>Weights</a></li>
+    <li><span class="btn todo" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M15 2v5h5"/></svg>Paper <small>arXiv link to come</small></span></li>
+    <li><span class="btn soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Demo <small>coming soon</small></span></li>
+    <li><span class="btn soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5 M15 7l5 5-5 5"/></svg>Code <small>coming soon</small></span></li>
+    <li><span class="btn soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Data <small>coming soon</small></span></li>
+    <li><span class="btn soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>Weights <small>coming soon</small></span></li>
     <li><a class="btn" href="#cite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6 M14 7h4v4c0 3-1.5 5-4 6"/></svg>Cite</a></li>
   </ul>
   </div>
@@ -103,7 +103,7 @@
     <h2>One model for image-evoked brain activity</h2>
     <p class="lead">Recordings of humans, macaques and mice share one representation space with the images that evoked them. So one model decodes images from brain activity, predicts brain activity from images, and converts one recording into another, across individuals, recording types and species.</p>
 
-    <p class="ver-note"><b>arXiv version.</b> All numbers, figures and examples on this page are results of the arXiv version of the paper, whose base model was pretrained on human and macaque recordings. Results of the base model with mouse recordings in pretraining will replace them.</p>
+    <p class="ver-note"><b>arXiv version.</b> All numbers, figures and examples on this page are results of the arXiv version of the paper, whose base model was pretrained on human and macaque recordings.</p>
 
     <figure class="reveal">
       <div class="fig"><a class="zoom" href="assets/fig/overview_data_tasks.png"><img loading="lazy" src="assets/fig/overview_data_tasks.png" width="2079" height="529" alt="Left: natural images and example responses across sensors and over time for EEG, MEG, fMRI, MUA and LFP. Right: every neural modality and the image map into one shared space; three tasks follow, decoding, encoding and conversion."></a></div>
@@ -172,7 +172,7 @@
       <div>
         <p class="kicker">Decoding</p>
         <h2>From brain activity to the seen image</h2>
-        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 26.5 and 19.8 percentage points above the strongest comparison method on THINGS-EEG2 and THINGS-MEG.</p>
+        <p>A recorded response is matched to the image that evoked it, and the image is reconstructed from the same embedding. With repetitions averaged, top-1 retrieval among 200 candidates is 25.8 and 19.8 percentage points above the strongest baselines of the paper’s main comparison on THINGS-EEG2 (CBraMod) and THINGS-MEG (ATM-S).</p>
         <p class="muted">For participants absent from training, the same decoder works without labelled calibration data (chance, 0.5%).</p>
       </div>
       <ul class="stats reveal">
@@ -321,7 +321,7 @@
     </div>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2118" height="1414" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2119" height="1413" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
       <figcaption>Conversion to new individuals, between neural modalities and between species.</figcaption>
     </figure>
   </div>
@@ -340,7 +340,7 @@
           <li><b>Encode.</b> Compare predicted and measured responses across sensors, voxels and time.</li>
           <li><b>Convert.</b> Explore how NeuroPlato predicts one neural recording from another, across modalities and species.</li>
         </ul>
-        <p class="lab-go"><a class="btn" data-lab href="https://huggingface.co/spaces/NeuroPlato/NeuroPlato" target="_blank" rel="noopener">Open the NeuroPlato demo ↗</a></p>
+        <p class="lab-go"><span class="btn soon" aria-disabled="true">Demo <small>coming soon</small></span></p>
       </div>
       <figure class="reveal">
         <div class="fig lab-shot"><a class="zoom" href="assets/fig/lab_preview.jpg"><img loading="lazy" src="assets/fig/lab_preview.jpg" width="1600" height="1491" alt="The NeuroPlato demo, decoding view: test images as concept pictures, the five candidates ranked first for the chosen image from EEG, the image neighbours of the target, and dSPM source estimates of the EEG on the half-inflated cortex over time."></a></div>
@@ -357,53 +357,58 @@
       <div>
         <p class="kicker">Mouse visual cortex</p>
         <h2>Seen images and videos, decoded in the mouse</h2>
-        <p>Mouse recordings are part of NeuroPlato: chronic Neuropixels recordings of responses to THINGS images, collected in this study (the Mouse THINGS Spiking Dataset, MTSD), are part of its pretraining. On these and on public data sets, decoders with the architecture of NeuroPlato identify the seen image or video segment and reconstruct its coarse layout.</p>
+        <p>The NeuroPlato architecture extends to mouse electrophysiology and calcium imaging. Its human and macaque encoder is fine-tuned on mouse recordings, including chronic Neuropixels recordings of responses to THINGS images collected in this study (the Mouse THINGS Spiking Dataset, MTSD). The decoders identify the seen image or video segment and reconstruct its coarse layout.</p>
       </div>
-      <div class="tbf-box tbf-stats reveal">To be filled: key numbers of the mouse section</div>
+      <ul class="stats reveal">
+        <li><b data-count="92.2" data-dec="1" data-suffix="%">92.2%</b><span>top-1 of 100 images, Sensorium 2022 (ridge regression, 85.0%)</span></li>
+        <li><b data-count="42.6" data-dec="1" data-suffix="%">42.6%</b><span>top-1 of 100 images, MTSD (ridge regression, 18.8%)</span></li>
+        <li><b data-count="37.3" data-dec="1" data-suffix="%">37.3%</b><span>top-1 of 48 to 312 one-second video segments, Sensorium 2023 (ridge regression, 27.4%)</span></li>
+      </ul>
     </div>
 
     <ul class="sets reveal">
-      <li><b>Sensorium 2022</b><span>Calcium imaging</span><span>5 mice · 39,255 neurons</span><i>images</i></li>
-      <li><b>Du et al. 2025</b><span>Calcium imaging</span><span>6 mice · 29,608 neurons</span><i>images</i></li>
+      <li><b>Sensorium 2022</b><span>Calcium imaging</span><span>5 mice</span><i>images</i></li>
+      <li><b>Du et al. 2025</b><span>Calcium imaging</span><span>6 mice</span><i>images</i></li>
       <li><b><abbr title="Mouse THINGS Spiking Dataset">MTSD</abbr></b><span>Neuropixels, this study</span><span>10 mice · 14,998 units</span><i>images</i></li>
-      <li><b>Allen Visual Coding</b><span>Neuropixels</span><span>32 mice · 10,651 units</span><i>images</i></li>
+      <li><b>Allen Visual Coding</b><span>Neuropixels</span><span>32 sessions · 10,651 units</span><i>images</i></li>
       <li><b>Sensorium 2023</b><span>Calcium imaging</span><span>10 mice · 78,853 neurons</span><i>videos</i></li>
     </ul>
 
     <div class="mz reveal" id="mousebox">
       <h3>Image reconstruction</h3>
-      <p class="mz-sub">The image the mouse saw, and what NeuroPlato and MEIcoder reconstruct from calcium imaging of its visual cortex. <span class="mg-key" aria-hidden="true"></span>Outlined: the part of the screen covered by the recorded neurons.</p>
+      <p class="mz-sub">The image the mouse saw, and what NeuroPlato and encoder inversion reconstruct from calcium imaging of its visual cortex. <span class="mg-key" aria-hidden="true"></span>Outlined: the part of the screen covered by the recorded neurons.</p>
       <div class="mg">
         <div class="mg-heads" aria-hidden="true">
-          <div class="mg-head"><span>Seen image</span><span class="np">NeuroPlato</span><span>MEIcoder</span></div>
-          <div class="mg-head"><span>Seen image</span><span class="np">NeuroPlato</span><span>MEIcoder</span></div>
+          <div class="mg-head"><span>Seen image</span><span class="np">NeuroPlato</span><span>Encoder inversion</span></div>
+          <div class="mg-head"><span>Seen image</span><span class="np">NeuroPlato</span><span>Encoder inversion</span></div>
         </div>
         <div class="mg-rows"></div>
       </div>
       <button type="button" class="mg-more" hidden></button>
-      <p class="ex-note">Selected test images of one mouse. Seen images: natural textures of Du et al. 2025 (CC BY 4.0), in greyscale.</p>
+      <p class="ex-note">Selected test images of one mouse. Seen images: natural textures of Du et al. 2025 (CC BY 4.0), in greyscale. Encoder inversion: Cobos et al. 2022; uniform grey marks regions it does not reconstruct.</p>
     </div>
 
     <div class="mz mz-video reveal" id="video-reconstruction">
       <h3>Video reconstruction</h3>
-      <p class="mz-sub">Six test clips of Sensorium 2023: the video the mouse saw, and what NeuroPlato and Bauer et al. (2025) reconstruct from the same calcium imaging.</p>
+      <p class="mz-sub">Six 8-second test clips of Sensorium 2023, reconstructed by NeuroPlato and by Bauer et al. (2025) from the same calcium imaging of one mouse's visual cortex. Each pair of tiles is one clip; the two reconstructions play in sync.</p>
       <div class="mg-heads" aria-hidden="true">
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
-        <div class="mg-head"><span>Seen video</span><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
+        <div class="mg-head"><span class="np">NeuroPlato</span><span>Bauer et al.</span></div>
       </div>
       <div class="vid vid-wide">
-        <video muted loop playsinline preload="none" width="2014" height="560" poster="assets/video/mouse_bauer.jpg" aria-label="Six clips, two per row. Each group plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right; a white outline marks the evaluation mask of Bauer et al. on the seen video and on their reconstruction.">
-          <source src="assets/video/mouse_bauer.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="2058" height="370" poster="assets/video/mouse_rec.jpg" aria-label="Six clips, three per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_rec.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="vid vid-narrow">
-        <video muted loop playsinline preload="none" width="972" height="1120" poster="assets/video/mouse_bauer_narrow.jpg" aria-label="Six clips, one per row. Each row plays the video seen by the mouse, the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right; a white outline marks the evaluation mask of Bauer et al. on the seen video and on their reconstruction.">
-          <source src="assets/video/mouse_bauer_narrow.mp4" type="video/mp4">
+        <video muted loop playsinline preload="none" width="1316" height="556" poster="assets/video/mouse_rec_narrow.jpg" aria-label="Six clips, two per row. Each pair plays the NeuroPlato reconstruction and our reproduction of Bauer et al. (2025) in sync, from left to right.">
+          <source src="assets/video/mouse_rec_narrow.mp4" type="video/mp4">
         </video>
-        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vid-tags" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>
-      <p class="ex-note">White outline: the evaluation mask of Bauer et al. (14.2% of the frame); their method reconstructs only inside it, the rest stays grey. Bauer et al. rerun with their seven-model ensemble. <span class="tbf">To be confirmed before publication: licence of the Sensorium 2023 videos</span></p>
+      <p class="ex-note">Selected clips. The seen videos of Sensorium 2023 are not reproduced on this page. We retrained the method of Bauer et al. with an ensemble of seven models; it reconstructs only around its evaluation mask (white outline, 14.2% of the frame for this mouse), and the rest stays grey. Both columns show the full frame on the same grey scale.</p>
     </div>
   </div>
 </section>
@@ -424,7 +429,7 @@
     <article class="panel" data-panel="benchmarks" id="benchmarks">
       <div class="panel-text">
         <h3>Three tasks on every data set</h3>
-        <p>One model is evaluated on decoding, encoding and conversion, next to the best comparison method on every data set.</p>
+        <p>One model is evaluated on decoding (image retrieval), encoding and conversion, next to the best comparison method on every data set.</p>
       </div>
       <figure>
         <div class="fig"><a class="zoom" href="assets/fig/summary_radars.png"><img loading="lazy" src="assets/fig/summary_radars.png" width="2017" height="761" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a></div>
@@ -469,9 +474,9 @@
     <p class="kicker">Resources</p>
     <h2>Code, weights and data</h2>
     <ul class="cards">
-      <li class="reveal"><h3>Code</h3><p>Inference code and the interactive demo, under the Apache 2.0 licence.</p><a href="https://github.com/NeuroPlato/NeuroPlato" target="_blank" rel="noopener">GitHub repository ↗</a></li>
-      <li class="reveal"><h3>Model weights</h3><p>Pretrained NeuroPlato models.</p><a href="https://huggingface.co/NeuroPlato" target="_blank" rel="noopener">Hugging Face ↗</a></li>
-      <li class="reveal"><h3>Data</h3><p>Public data sets used for training and evaluation; recordings collected in this study.</p><a href="https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md" target="_blank" rel="noopener">Data sets and access ↗</a></li>
+      <li class="reveal"><h3>Code</h3><p>Inference code and the interactive demo, under the Apache 2.0 licence.</p><span class="soon">Coming soon</span></li>
+      <li class="reveal"><h3>Model weights</h3><p>Pretrained NeuroPlato models.</p><span class="soon">Coming soon</span></li>
+      <li class="reveal"><h3>Data</h3><p>Public data sets used for training and evaluation; recordings collected in this study.</p><span class="soon">Coming soon</span></li>
       <li class="reveal"><h3>Contact</h3><p>Questions about the model or the data.</p><a href="mailto:ldy200016@gmail.com">ldy200016@gmail.com</a></li>
     </ul>
   </div>
@@ -488,8 +493,8 @@
   title   = {A foundation model of visual brain activity
              across modalities and species},
   author  = {Li, Dongyang and Ye, Fan and Wang, Liyuan and Jia, Xiaoxuan},
-  journal = {<mark>to be filled</mark>},
-  year    = {<mark>to be filled</mark>}
+  journal = {arXiv preprint <mark>(number to come)</mark>},
+  year    = {2026}
 }</pre>
     </div>
   </div>
@@ -505,6 +510,6 @@
   </div>
 </footer>
 
-<script src="page.js?v=ae0d78ee"></script>
+<script src="page.js?v=2c097336"></script>
 </body>
 </html>
