@@ -369,12 +369,12 @@
 
   // mouse: image reconstruction examples
   function Mouse(root, data) {
-    // every test image is one row: seen image, NeuroPlato, MEIcoder (the comparison method of Fig. 5 b) (the names stand above the columns; on a narrow screen on each picture)
+    // every test image is one row: seen image, NeuroPlato, encoder inversion (the comparison method of Fig. 5 b for this data set) (the names stand above the columns; on a narrow screen on each picture)
     var items = data.du, rows = $('.mg-rows', root), box = $('.mg', root), more = $('.mg-more', root), sz = data.size || [528, 132], win = data.win;
     // the part of the screen covered by the recorded neurons, outlined on every picture (the bar under the cases of Fig. 5); outside it the picture is veiled
     var mark = win ? '<span class="mg-win" aria-hidden="true" style="left:' + (100 * win[0]).toFixed(3) + '%;width:' + (100 * (win[1] - win[0])).toFixed(3) + '%"></span>' : '';
-    var cols = [['seen', 'Seen image', ''], ['recon', 'NeuroPlato', 'np'], ['meicoder', 'MEIcoder', '']];
-    var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', meicoder: 'Natural texture {n} reconstructed by MEIcoder' };
+    var cols = [['seen', 'Seen image', ''], ['recon', 'NeuroPlato', 'np'], ['invenc', 'Encoder inversion', '']];
+    var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', invenc: 'Natural texture {n} reconstructed by encoder inversion' };
     items.forEach(function (it, q) {
       rows.appendChild(el('div', 'mg-row', cols.map(function (c) {
         return '<figure class="' + c[2] + '"><img loading="lazy" width="' + sz[0] + '" height="' + sz[1] + '" src="assets/demo/mouse/du_' + it.id + '_' + c[0] + '.jpg" alt="' + alt[c[0]].replace('{n}', q + 1) + '">' + mark + '<figcaption>' + c[1] + '</figcaption></figure>';
