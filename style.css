@@ -729,7 +729,6 @@ section + section { border-top-color: rgba(22, 24, 44, 0.06); }
 /* ---------- 16 December: one row of buttons, numbers in one row under the text, tighter sections ---------- */
 section { padding: 60px 0; }
 .links { flex-wrap: nowrap; }
-.links-note { margin-top: 12px; font-size: 13.5px; color: var(--ink-3); }
 .btn.soon { color: var(--ink-3); }
 .ver-note { background: none; border: 0; padding: 0; margin-top: 12px; color: var(--ink-3); }
 .ver-note b { color: var(--ink-2); }
