@@ -25,6 +25,11 @@
   </p>
 </div>
 
+<p align="center">
+  <a href="https://neuroplato.github.io/#film"><img src="assets/video/neuroplato_promo_cover.jpg" width="720" alt="NeuroPlato launch film: play it on the project page"></a><br>
+  <sub>▶ <a href="https://neuroplato.github.io/#film">Watch the 55-second launch film</a> on the project page</sub>
+</p>
+
 This repository holds the source of the NeuroPlato project page, **<https://neuroplato.github.io>**.
 
 NeuroPlato maps between images and brain recordings of humans, macaques and mice (EEG, MEG, fMRI, multi-unit activity, LFP and spikes) through one shared representation space. The page summarizes the paper and lets you explore decoding, encoding, conversion between recordings and the mouse results in the browser.
@@ -55,7 +60,7 @@ Then open <http://127.0.0.1:8137/>.
 | `paper/` | the paper as submitted to arXiv (version 1) |
 | `assets/fig/` | figures from the paper |
 | `assets/demo/` | data and pictures of the interactive sections |
-| `assets/video/` | mouse video reconstruction, fallback video of the encoding view |
+| `assets/video/` | launch film (with poster and English captions), mouse video reconstruction, fallback video of the encoding view |
 | `assets/logo/`, `assets/fonts/` | logo, Outfit font |
 
 ## Citation
@@ -82,6 +87,7 @@ Material shown on the page:
 - **Mouse stimuli:** Du et al. 2025 (CC BY 4.0) and Sensorium 2023 (Turishcheva et al. 2023).
 - **fMRI example and its cortical surface:** Natural Scenes Dataset (Allen et al. 2022), under its terms of use. The scene is not shown.
 - **Cortical areas:** HCP-MMP1.0 (Glasser et al. 2016) on fsaverage.
+- **Music of the launch film:** "[Convergence](https://www.scottbuckley.com.au/library/convergence/)" by Scott Buckley, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for length.
 - **Font:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1 ([`assets/fonts/Outfit-OFL.txt`](assets/fonts/Outfit-OFL.txt)).
 
 ## License

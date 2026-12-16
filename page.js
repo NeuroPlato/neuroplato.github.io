@@ -425,7 +425,7 @@
     var vo = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { var p = e.target.play(); if (p && p.catch) p.catch(function () { e.target.controls = true; }); } else e.target.pause(); });
     }, { threshold: 0.25 });
-    $$('video').forEach(function (v) { vo.observe(v); });
+    $$('video:not([data-manual])').forEach(function (v) { vo.observe(v); });  // the launch film has sound: it plays only on request
   } else { $$('.reveal').forEach(function (e) { e.classList.add('in'); }); $$('video').forEach(function (v) { v.controls = true; }); }
 
   // copy the BibTeX entry
