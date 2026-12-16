@@ -37,17 +37,9 @@ NeuroPlato maps between images and brain recordings of humans, macaques and mice
 | 🤗 Weights | [NeuroPlato/neuroplato-base](https://huggingface.co/NeuroPlato/neuroplato-base) (arXiv v1 model, Apache 2.0) |
 | 🎮 Demo | [Hugging Face Space](https://huggingface.co/spaces/NeuroPlato/NeuroPlato) |
 
-## Running the page locally
+## Repository contents
 
 The page is plain HTML, CSS and JavaScript with no build step.
-
-```bash
-git clone https://github.com/NeuroPlato/neuroplato.github.io.git
-cd neuroplato.github.io
-python3 -m http.server 8137 --bind 127.0.0.1
-```
-
-Then open <http://127.0.0.1:8137/>.
 
 | Path | Content |
 |:--|:--|
