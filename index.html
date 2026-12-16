@@ -134,8 +134,8 @@
     </ol>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="697" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a neural conditioner with a frozen diffusion model to images."></a></div>
-      <figcaption>Architecture.</figcaption>
+      <div class="fig"><a class="zoom" href="assets/fig/architecture.png"><img loading="lazy" src="assets/fig/architecture.png" width="2123" height="798" alt="Architecture: tokenizers for each neural modality, eight blocks of multimodal self-attention and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a neural conditioner with a frozen diffusion model to images. Embeddings of sensor descriptors condition the tokenizers and the sensor mixing of the target recording."></a></div>
+      <figcaption>Architecture. Embeddings of sensor descriptors condition the tokenizers and, for the target recording, sensor mixing. FFN, feed-forward network.</figcaption>
     </figure>
   </div>
 </section>
@@ -295,7 +295,7 @@
     </div>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2119" height="1413" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png"><img loading="lazy" src="assets/fig/conversion_scores.png" width="2118" height="1475" alt="Conversion scores for new individuals with 100, 1,000 or all calibration images, between neural modalities, and from human recordings to macaque MUA; macaque area that best predicts each human voxel."></a></div>
       <figcaption>Conversion to new individuals, between neural modalities and between species.</figcaption>
     </figure>
   </div>
@@ -381,7 +381,7 @@
       </div>
       <figure>
         <div class="fig"><a class="zoom" href="assets/fig/summary_radars.png"><img loading="lazy" src="assets/fig/summary_radars.png" width="2017" height="761" alt="Three radar charts, decoding, encoding and conversion: NeuroPlato in black and the best comparison method in grey on every data set."></a></div>
-        <figcaption>NeuroPlato in black, the best comparison method in grey. Mouse encoding scores come from an encoder adapted to mouse recordings, except for Du25 (not noise-normalized).</figcaption>
+        <figcaption>NeuroPlato in black, the best comparison method in grey. Encoding and conversion scores are noise-normalized Pearson correlations; all four mouse encoding scores come from encoders adapted to mouse recordings.</figcaption>
       </figure>
     </article>
 
@@ -409,7 +409,7 @@
         <p>The recorded signals show a matching order without the model: dimensions that are read out well from human fMRI are read out well from macaque MUA (Spearman <em>ρ</em> = 0.57), and dimensions carried by higher macaque areas peak later in human EEG and MEG.</p>
       </div>
       <figure>
-        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png"><img loading="lazy" src="assets/fig/mechanism_dimensions.png" width="2053" height="376" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, UBM, LaBraM and CBraMod. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a></div>
+        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png"><img loading="lazy" src="assets/fig/mechanism_dimensions.png" width="2071" height="389" alt="Left: read-out of object dimensions applied to the same individual, another individual, another technique and another species, for NeuroPlato, UBM, LaBraM and CBraMod. Right: the same dimensions in the recorded signals of human fMRI, macaque MUA, human EEG and MEG, macaque LFP and mouse units."></a></div>
         <figcaption>Object dimensions in the shared space (left) and in the recorded signals (right).</figcaption>
       </figure>
     </article>
