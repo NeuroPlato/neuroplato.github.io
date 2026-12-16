@@ -850,7 +850,7 @@
         stopPlayback();
         const changed=key!==current;
         current=key;data=d;item=it;index=num;
-        ui.hidden=false;$('.en-fallback',box).hidden=true;
+        ui.hidden=false;$('.en-fallback',box).hidden=true;box.classList.add('en-ready');
         ui.classList.toggle('is-time',!!d.t);ui.style.setProperty('--accent',accents[key]);
         tabs.forEach(b=>pressed(b,b.dataset.mod===key));
         q('.en-stim').classList.toggle('none',hide);
@@ -891,6 +891,7 @@
       } catch(err) {
         console.error(err);delete cache[key];
         if (key==='nsd' && id===request) shared.checked=meas.src.includes('_matched');
+        if (!current) box.classList.add('en-failed');  // first example failed: show the fallback video instead
         if (!current || id!==request) return;
         q('.en-help').textContent='This example could not load. Select it again to retry.';
       }
@@ -928,7 +929,7 @@
     document.addEventListener('visibilitychange',run);
     function load() { if (!started) {started=true;choose('nsd',0);} }
     if ('IntersectionObserver' in window) {
-      const lazy=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){load();lazy.disconnect();}},{rootMargin:'700px'});
+      const lazy=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){load();lazy.disconnect();}},{rootMargin:'1500px 0px'});
       lazy.observe(box);
       new IntersectionObserver(entries=>{
         visible=entries[0].isIntersecting;
