@@ -310,6 +310,13 @@ a.btn:hover { background: #000; }
 .en-head button:enabled:hover, .en-head button[aria-pressed=true] { background: #e6e8ef; }
 .en-plane-title { display: none; }
 #encoding-demo [hidden] { display: none !important; }
+/* With JS, the interactive lab replaces the fallback video; a placeholder holds its place while the first example loads. */
+#encoding-demo .en-wait { display: none; }
+.js #encoding-demo:not(.en-ready):not(.en-failed) .en-wait { display: grid; place-items: center; aspect-ratio: 961 / 568; border: 1px solid #dadde6; border-radius: 20px; background: #f6f7fa; color: #666b7b; font-size: 14px; }
+.js #encoding-demo .en-wait span { animation: en-pulse 1.4s ease-in-out infinite; }
+@keyframes en-pulse { 50% { opacity: .35; } }
+@media (max-width: 760px) { .js #encoding-demo:not(.en-ready):not(.en-failed) .en-wait { aspect-ratio: 343 / 563; border-radius: 16px; } }
+.js #encoding-demo:not(.en-failed) .en-fallback { display: none; }
 .en-maps { position: relative; aspect-ratio: 1560/740; width: 100%; isolation: isolate; --split: 50%; }
 .en-plane { position: absolute; inset: 0; overflow: hidden; }
 .en-inner { width: 100%; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); transition: transform .45s cubic-bezier(.19,.65,.17,1); }
