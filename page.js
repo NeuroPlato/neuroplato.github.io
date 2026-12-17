@@ -1264,10 +1264,14 @@
         };
         one(img).then(() => { if (S.rest) return; S.rest = true; let i = 0; const next = () => { while (i < L.n && S.asked[i]) i++; if (i < L.n) one(i).then(next); }; next(); });
       }
-      if (L.src === 'fmri' || L.tgt === 'fmri') for (let i = 0; i < L.n; i++) (L.tgt === 'fmri' ? ['pred', 'meas'] : ['src']).forEach(r => {
-        const nm = L.key + '_' + i + '_' + r; if (FLAT[nm]) return;
-        const im = new Image(); im.onload = redraw; im.src = 'assets/demo/translate/flat_' + nm + '.webp' + VQ; FLAT[nm] = im;
-      });
+      if (L.src === 'fmri' || L.tgt === 'fmri') {   // flat maps: the shown image first, the others once those are in
+        const roles = L.tgt === 'fmri' ? ['pred', 'meas'] : ['src'];
+        const pull = (i, done) => roles.forEach(r => {
+          const nm = L.key + '_' + i + '_' + r; if (FLAT[nm]) { if (done) done(); return; }
+          const im = new Image(); im.onload = () => { redraw(); if (done) done(); }; im.onerror = done || null; im.src = 'assets/demo/translate/flat_' + nm + '.webp' + VQ; FLAT[nm] = im;
+        });
+        let left = roles.length; pull(img, () => { if (--left) return; for (let i = 0; i < L.n; i++) pull(i); });
+      }
     }
     // the half-inflated template cortex in WebGL, as in the Encoding section (same mesh, shading, hot colours, threshold and region borders),
     // here seen from the side only: left hemisphere on the left, right hemisphere on the right
