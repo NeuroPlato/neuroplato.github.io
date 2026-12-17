@@ -438,12 +438,15 @@
 
   // the data of the interactive parts
   // The data files are scripts that call NP_DATA(name, object): they load from a web server and from a folder on disk alike.
-  var waiting = {};
-  window.NP_DATA = function (name, d) { if (waiting[name]) waiting[name](d); };
+  // One load per name, shared by every caller (the Encoding and Translate sections both ask for the cortex mesh).
+  var waiting = {}, loading = {};
+  window.NP_DATA = function (name, d) { if (waiting[name]) { waiting[name](d); delete waiting[name]; } };
   var get = function (u, name) {
-    return new Promise(function (ok, fail) {
-      var s = document.createElement('script'); waiting[name] = ok; s.src = u + VQ; s.onerror = function () { fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
-    });
+    if (loading[name]) return loading[name];
+    return (loading[name] = new Promise(function (ok, fail) {
+      var s = document.createElement('script'); waiting[name] = ok; s.src = u + VQ;
+      s.onerror = function () { delete waiting[name]; delete loading[name]; fail(new Error(u + ' could not be loaded')); }; document.head.appendChild(s);
+    }));
   };
   // Encoding. Each test example has one pair of aligned maps, or two sequences
   // of sensor values and three paired traces. No measurements are inferred here.
@@ -1099,7 +1102,9 @@
     layout(); requestAnimationFrame(frame); root.classList.add('ready');
   }
   // Brain Translate. One recording in, another recording out: the conversions of the paper (Fig. 4), per test image.
-  // Data: assets/demo/translate.js (_build/make_translate_server.py, read-out of the paper's dumps; nothing is computed here).
+  // Data: assets/demo/translate.js (_build/make_translate_server.py, read-out of the paper's dumps; nothing is computed here), split so that
+  // only what is shown loads: lane metadata in translate.js, each lane's arrays in translate/lane_<lane>.js, the source estimates of each
+  // image in translate/src_<lane>_<image>.js.
   function Translate(root, D) {
     const q = s => $(s, root), all = s => $$(s, root);
     const ACC = { eeg: '#2a78d6', meg: '#eb6834', fmri: '#d4452c', mua: '#1baf7a', lfp: '#9460c9' };
@@ -1132,6 +1137,10 @@
     const f32 = s => b64(s, Float32Array);
     const LAY = { arr: f32(D.layout.arr), arrN: f32(D.layout.arrN) };
     const lanes = {};
+    function need(k) {                     // load a lane's arrays (translate/lane_<k>.js) once
+      const L = D.lanes[k]; if (L.pred) return Promise.resolve();
+      return get('assets/demo/translate/lane_' + k + '.js', 'tr-lane-' + k).then(a => { Object.assign(L, a); });
+    }
     function lane(k) {
       if (lanes[k]) return lanes[k];
       const L = D.lanes[k], nt = L.tshape.reduce((a, b) => a * b, 1);
@@ -1197,9 +1206,14 @@
         strip.appendChild(b);
       });
     }
+    let goal = cur;
     function go(k) {
-      const old = lane(cur).concept[img]; cur = k; const L = lane(cur), j = L.concept.indexOf(old);
-      img = j >= 0 ? j : 0; bar(); thumbs(); fresh();
+      goal = k; root.classList.add('busy');
+      need(k).then(() => {
+        if (goal !== k) return; root.classList.remove('busy');
+        const old = lane(cur).concept[img]; cur = k; const L = lane(cur), j = L.concept.indexOf(old);
+        img = j >= 0 ? j : 0; bar(); thumbs(); fresh();
+      }).catch(e => { root.classList.remove('busy'); console.error(e); });
     }
     function fresh() {
       const L = lane(cur), w = W(); want(L);
@@ -1241,9 +1255,14 @@
     function want(L) {
       if (isCtx(L.src) || isCtx(L.tgt)) {
         if (!C3) C3 = get('assets/demo/encoding/cortex3d.js', 'enc-cortex3d').then(me => { try { GLR = cortexGL(me); } catch (e) { glFail = true; console.error(e); } redraw(); }).catch(e => { glFail = true; console.error(e); redraw(); });
-        if (!SRC[L.key]) SRC[L.key] = get('assets/demo/translate/src_' + L.key + '.js', 'tr-src-' + L.key).then(d => {
-          d.items.forEach(it => ['S', 'P', 'M'].forEach(r => { if (it[r]) it[r] = b64(it[r], Uint8Array); })); SRC[L.key] = d; redraw();
-        }).catch(e => console.error(e));
+        const S = SRC[L.key] || (SRC[L.key] = { ms: 40, items: [], asked: [] });
+        const one = i => {
+          if (S.asked[i]) return S.asked[i];
+          return (S.asked[i] = get('assets/demo/translate/src_' + L.key + '_' + i + '.js', 'tr-src-' + L.key + '-' + i).then(d => {
+            const it = d.item; ['S', 'P', 'M'].forEach(r => { if (it[r]) it[r] = b64(it[r], Uint8Array); }); S.ms = d.ms; S.items[i] = it; redraw();
+          }).catch(e => { S.asked[i] = null; console.error(e); }));
+        };
+        one(img).then(() => { if (S.rest) return; S.rest = true; let i = 0; const next = () => { while (i < L.n && S.asked[i]) i++; if (i < L.n) one(i).then(next); }; next(); });
       }
       if (L.src === 'fmri' || L.tgt === 'fmri') for (let i = 0; i < L.n; i++) (L.tgt === 'fmri' ? ['pred', 'meas'] : ['src']).forEach(r => {
         const nm = L.key + '_' + i + '_' + r; if (FLAT[nm]) return;
@@ -1498,7 +1517,13 @@
   }).catch(function (e) { stage.classList.add('failed'); console.error(e); });
   var tbox = $('#translate');
   if (tbox) {
-    var tload = function () { get('assets/demo/translate.js', 'translate').then(function (d) { Translate(tbox, d); }).catch(function (e) { tbox.classList.add('failed'); console.error(e); }); };
+    var tload = function () {   // the first lane (MEG -> fMRI), the cortex mesh and the first image's source estimates load alongside
+      var k0 = 'meg2fmri', mesh = get('assets/demo/encoding/cortex3d.js', 'enc-cortex3d'), src0 = get('assets/demo/translate/src_' + k0 + '_0.js', 'tr-src-' + k0 + '-0');
+      mesh.catch(function () {}); src0.catch(function () {});
+      Promise.all([get('assets/demo/translate.js', 'translate'), get('assets/demo/translate/lane_' + k0 + '.js', 'tr-lane-' + k0)]).then(function (r) {
+        Object.assign(r[0].lanes[k0], r[1]); Translate(tbox, r[0]);
+      }).catch(function (e) { tbox.classList.add('failed'); console.error(e); });
+    };
     if ('IntersectionObserver' in window) { var tio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { tio.disconnect(); tload(); } }, { rootMargin: '900px 0px' }); tio.observe(tbox); } else tload();
   }
   var mbox = $('#mousebox'); if (mbox) get('assets/demo/mouse/mouse.js', 'mouse').then(function (d) { Mouse(mbox, d); }).catch(function (e) { console.error(e); });
