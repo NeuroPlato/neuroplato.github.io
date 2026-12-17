@@ -766,4 +766,4 @@ section { padding: 60px 0; }
 /* Tablet widths: keep all nine nav items in view. */
 @media (min-width: 761px) and (max-width: 1000px) { .top-in { gap: 14px; } .top nav { gap: 0; } .top nav a { font-size: 14px; padding: 6px 7px; } }
 @media (min-width: 761px) and (max-width: 840px) { .top nav a { font-size: 13px; padding: 6px 5px; } }
-
+#translate.busy .tr-pill, #translate.busy .tr-swap { cursor: progress; }
