@@ -526,7 +526,7 @@
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
         q('.en-help').innerHTML = action + 'Grey: missing or unreliable data.';
       }
-      note.textContent = nsd ? 'One participant of the Natural Scenes Dataset. Picture: a licence-free example of the labelled object, not the scene.' :
+      note.textContent = nsd ? 'One participant of the Natural Scenes Dataset. Picture: a licence-free example of the labelled object, not the scene.' + (item && !item.matched ? ' Both maps show the visual-cortex voxels of the benchmark.' : '') :
         'Selected test examples. Pictures are licence-free pictures of the same concepts, not the stimuli.';
     }
     function setMode(view) {
@@ -870,7 +870,7 @@
         }
         all('.en-examples button').forEach((b,i)=>pressed(b,i===index));
         q('.en-compare').hidden=!!d.t; q('.en-view').hidden=!!d.t;
-        q('.en-time').hidden=!d.t;q('.en-match').hidden=key!=='nsd';
+        q('.en-time').hidden=!d.t;q('.en-match').hidden=!it.matched;
         if (d.t) {
           if (changed) {
             if (gl3) { cache.brain=cache.brain||brainRenderer(geo3); paintSpatial=cache.brain; }
@@ -902,7 +902,7 @@
     tabs.forEach(b=>b.onclick=()=>{stopSweep();choose(b.dataset.mod,0);});
     views.forEach(b=>b.onclick=()=>{stopSweep();split(50);setMode(b.dataset.view);});
     zoom.onclick=()=>{stopSweep();focus=!focus;setMode(mode);};
-    shared.onchange=()=>{stopSweep();choose('nsd',0);};
+    shared.onchange=()=>{stopSweep();choose('nsd',index);};
     wipe.oninput=()=>{stopSweep();split(+wipe.value);};
     sides.forEach(b=>b.onclick=()=>{
       stopSweep();
