@@ -72,7 +72,7 @@ Material shown on the page:
 
 - **Pictures of concepts:** [THINGSplus](https://osf.io/jum2f/) (CC0). They show the same concepts as the stimuli, not the stimuli.
 - **Mouse stimuli:** Du et al. 2025 (CC BY 4.0) and Sensorium 2023 (Turishcheva et al. 2023).
-- **fMRI example and its cortical surface:** Natural Scenes Dataset (Allen et al. 2022), under its terms of use. The scene is not shown.
+- **fMRI example and its cortical surface:** Natural Scenes Dataset (Allen et al. 2022), under its terms of use. The scene is not shown; the picture beside it is a licence-free THINGSplus (CC0) example of its labelled object (flying disc).
 - **Cortical areas:** HCP-MMP1.0 (Glasser et al. 2016) on fsaverage.
 - **Font:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1 ([`assets/fonts/Outfit-OFL.txt`](assets/fonts/Outfit-OFL.txt)).
 

@@ -526,7 +526,7 @@
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
         q('.en-help').innerHTML = action + 'Grey: missing or unreliable data.';
       }
-      note.textContent = nsd ? 'One participant of the Natural Scenes Dataset; the scene is not shown.' :
+      note.textContent = nsd ? 'One participant of the Natural Scenes Dataset. Picture: a licence-free example of the labelled object, not the scene.' :
         'Selected test examples. Pictures are licence-free pictures of the same concepts, not the stimuli.';
     }
     function setMode(view) {
@@ -845,8 +845,8 @@
       try {
         if (!cache[key]) cache[key]=get(folder+key+'.js','enc-'+key);
         const d=await cache[key], it=d.items[num], gl3=d.cortex==='full'&&hasGL(), geo=d.cortex&&!gl3?await lateral():null, geo3=gl3?await cortex3d():null;
-        // NSD scenes are COCO photographs: not shown on this page (a dashed box stands in their place).
-        const hide=key==='nsd', urls=[hide?'':src(it.pic)];
+        // every picture is a licence-free example of the concept (THINGSplus, CC0); for NSD, of the scene's labelled object
+        const hide=!it.pic, urls=[hide?'':src(it.pic)];
         if (!d.t) urls.push(src(it.pred),src(shared.checked&&it.matched?it.matched:it.meas));
         await Promise.all(urls.filter(Boolean).map(imageReady));
         if (request!==id) return;
@@ -858,13 +858,13 @@
         tabs.forEach(b=>pressed(b,b.dataset.mod===key));
         q('.en-stim').classList.toggle('none',hide);
         if (hide) {q('.en-stim img').removeAttribute('src');q('.en-stim img').alt='';} else {q('.en-stim img').src=urls[0];q('.en-stim img').alt=it.name+' · concept example';}
-        q('.en-input').textContent=key==='nsd'?'Stimulus':'Concept';
+        q('.en-input').textContent='Concept';
         q('.en-name').textContent=it.name;q('.en-set').textContent=titles[key];
         q('.en-score b').textContent='r = '+it.r.toFixed(3);
         if (changed) {
           photos.replaceChildren();photos.hidden=d.items.length<2;
           d.items.forEach((x,i)=>{
-            const b=el('button'),p=el('img');b.type='button';if(key!=='nsd')p.src=src(x.pic);p.alt=x.name;p.width=p.height=80;
+            const b=el('button'),p=el('img');b.type='button';if(x.pic)p.src=src(x.pic);p.alt=x.name;p.width=p.height=80;
             b.title=x.name;b.appendChild(p);photos.appendChild(b);b.onclick=()=>choose(key,i);
           });
         }
