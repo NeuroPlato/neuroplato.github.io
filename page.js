@@ -458,8 +458,8 @@
     const wipe = q('.en-wipe'), zoom = q('.en-zoom'), shared = q('.en-match input');
     const sides = all('[data-side]');
     const slider = q('.en-slider'), play = q('.en-play'), chart = q('.en-traces canvas');
-    const titles = {nsd:'Human · NSD', tfmri:'Human · THINGS-fMRI', eeg:'Human · THINGS-EEG2', meg:'Human · THINGS-MEG', mua:'Macaque · TVSD', lfp:'Macaque · TVSD'};
-    const accents = {nsd:'#b2411d', tfmri:'#b2411d', eeg:'#216bc7', meg:'#d15219', mua:'#068c64', lfp:'#8044bb'};
+    const titles = {nsd:'Human · NSD', tfmri:'Human · THINGS-fMRI', laion:'Human · LAION-fMRI', eeg:'Human · THINGS-EEG2', meg:'Human · THINGS-MEG', mua:'Macaque · TVSD', lfp:'Macaque · TVSD'};
+    const accents = {nsd:'#b2411d', tfmri:'#b2411d', laion:'#b2411d', eeg:'#216bc7', meg:'#d15219', mua:'#068c64', lfp:'#8044bb'};
     let current, data, item, index, seek = 0, mode = 'swipe', focus = false, visible = false;
     let started = false, sweep = 0, touched = false, playing = false, timer = 0, tick = 0;
     let paintSpatial, fields, plot, request = 0;
@@ -526,6 +526,8 @@
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
         q('.en-help').innerHTML = action + 'Grey: missing or unreliable data.';
       }
+      const fig = $('figcaption a.zoom',box); if (fig) fig.hidden = current === 'laion';
+      if (current === 'laion') { note.textContent = 'One participant of LAION-fMRI, beyond the published benchmark. Pictures: the stimuli themselves, THINGSplus images released under CC0.'; return; }
       note.textContent = nsd ? 'One participant of the Natural Scenes Dataset. Picture: a licence-free example of the labelled object, not the scene.' + (item && !item.matched ? ' Both maps show the visual-cortex voxels of the benchmark.' : '') :
         'Selected test examples. Pictures are licence-free pictures of the same concepts, not the stimuli.';
     }
@@ -858,7 +860,7 @@
         tabs.forEach(b=>pressed(b,b.dataset.mod===key));
         q('.en-stim').classList.toggle('none',hide);
         if (hide) {q('.en-stim img').removeAttribute('src');q('.en-stim img').alt='';} else {q('.en-stim img').src=urls[0];q('.en-stim img').alt=it.name+' · concept example';}
-        q('.en-input').textContent='Concept';
+        q('.en-input').textContent=key==='laion'?'Seen image':'Concept';
         q('.en-name').textContent=it.name;q('.en-set').textContent=titles[key];
         q('.en-score b').textContent='r = '+it.r.toFixed(3);
         if (changed) {
