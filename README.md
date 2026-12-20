@@ -80,7 +80,7 @@ Material shown on the page:
 
 ## License
 
-The code of the page (HTML, CSS, JavaScript) is released under the [Apache 2.0](LICENSE) license. The paper, figures, videos and logo are © 2026 The NeuroPlato authors; please cite the paper when you reuse them. Third-party material listed above keeps its own terms.
+The code of the page (HTML, CSS, JavaScript) is released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). The paper, figures, videos and logo are © 2026 The NeuroPlato authors; please cite the paper when you reuse them. Third-party material listed above keeps its own terms.
 
 <p align="center">
   <a href="https://jiaxx.github.io/">Neural Coding Lab</a> (Xiaoxuan Jia) · <a href="https://github.com/THU-NeuroML">THU-NeuroML</a> (Liyuan Wang) · Tsinghua University
