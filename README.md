@@ -34,7 +34,7 @@ NeuroPlato maps between images and brain recordings of humans, macaques and mice
 | 🌐 Project page | <https://neuroplato.github.io> |
 | 📄 Paper | [arXiv:2612.24909](https://arxiv.org/abs/2612.24909) · [PDF](https://arxiv.org/pdf/2612.24909) |
 | 🧰 Code | [NeuroPlato/NeuroPlato](https://github.com/NeuroPlato/NeuroPlato) (inference package, command line, examples) |
-| 🤗 Weights | [NeuroPlato/neuroplato-base](https://huggingface.co/NeuroPlato/neuroplato-base) (sizes L, M and S, first release as revision `v1`, MITNC-1.0) |
+| 🤗 Weights | [NeuroPlato/neuroplato-base](https://huggingface.co/NeuroPlato/neuroplato-base) (sizes XL, L, M and S, first release as revision `v1`, MITNC-1.0) |
 | 🎮 Demo | [Hugging Face Space](https://huggingface.co/spaces/NeuroPlato/NeuroPlato) |
 
 ## Repository contents
