@@ -27,7 +27,7 @@
 
 This repository holds the source of the NeuroPlato project page, **<https://neuroplato.github.io>**.
 
-NeuroPlato maps between images and brain recordings of humans, macaques and mice (EEG, MEG, fMRI, multi-unit activity, LFP and spikes) through one shared representation space. The page summarizes the paper and lets you explore decoding, encoding, conversion between recordings and the mouse results in the browser.
+NeuroPlato maps between images and brain recordings of humans, macaques and mice (EEG, MEG, fMRI, multi-unit activity, LFP, spikes and calcium imaging) through one shared representation space. The page summarizes the results and lets you explore decoding, encoding, conversion between recordings and the mouse results in the browser.
 
 | | |
 |:--|:--|
@@ -45,9 +45,9 @@ The page is plain HTML, CSS and JavaScript with no build step.
 |:--|:--|
 | `index.html`, `style.css`, `page.js` | the page |
 | `paper/` | the paper as submitted to arXiv (version 1) |
-| `assets/fig/` | figures from the paper |
+| `assets/fig/` | figures of the page |
 | `assets/demo/` | data and pictures of the interactive sections |
-| `assets/video/` | mouse video reconstruction, fallback video of the encoding view |
+| `assets/video/` | mouse video reconstruction |
 | `assets/logo/`, `assets/fonts/` | logo, Outfit font |
 
 ## Citation
@@ -64,7 +64,7 @@ The page is plain HTML, CSS and JavaScript with no build step.
 
 ## Acknowledgements
 
-This work was supported by the Beijing Major Science and Technology Project (No. Z261100001226068, No. Z251100008125058), the NSFC Project (No. T2622023), the Beijing Nova Program (No. 202604841279), and Tsinghua University Dushi Program. We thank Ying Zhou and Zimo Zhangren for help with the mouse surgeries, Chen Wei for questions and suggestions on the manuscript, and Quanying Liu and Omni-Intelligence for providing GPU computing resources.
+This work was supported by the Beijing Major Science and Technology Project (No. Z261100001226068, No. Z251100008125058), the NSFC Project (No. T2622023), the Beijing Nova Program (No. 202604841279), and Tsinghua University Dushi Program. We thank Ying Zhou and Zimo Zhangren for help with the mouse surgeries.
 
 We thank the participants and the teams behind the datasets we build on, including THINGS, THINGSplus, THINGS-EEG2, THINGS-data, TVSD, the Natural Scenes Dataset, LAION-fMRI, Sensorium 2022 and 2023, Du et al. 2025 and the Allen Brain Observatory ([full list](https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md)).
 
@@ -72,7 +72,8 @@ Material shown on the page:
 
 - **Pictures of concepts:** [THINGSplus](https://osf.io/jum2f/) (CC0). They show the same concepts as the stimuli, not the stimuli.
 - **Mouse stimuli:** Du et al. 2025 (CC BY 4.0) and Sensorium 2023 (Turishcheva et al. 2023).
-- **Mouse example of the 3-D view:** Allen Brain Observatory Visual Coding Neuropixels. The natural scene is not shown; the picture beside it is a THINGSplus (CC0) example of its main object (bear).
+- **Mouse calcium example of the first screen and the 3-D view:** Du et al. 2025 (CC BY 4.0), one mouse, one natural texture.
+- **Mouse spike example of the 3-D view:** Allen Brain Observatory Visual Coding Neuropixels. The natural scene is not shown; the picture beside it is a THINGSplus (CC0) example of its main object (bear).
 - **fMRI example and its cortical surface:** Natural Scenes Dataset (Allen et al. 2022), under its terms of use. The scenes are not shown; the picture beside each is a licence-free THINGSplus (CC0) example of its labelled object (flying disc, kite, pizza, train).
 - **LAION-fMRI example and its cortical surface:** participant 3 of LAION-fMRI (public release, CC0 part), with the participant's own FreeSurfer surfaces and region labels. The pictures are the THINGSplus (CC0) test images that were shown; no LAION images are shown.
 - **Cortical areas:** HCP-MMP1.0 (Glasser et al. 2016) on fsaverage.

@@ -13,11 +13,12 @@
   document.documentElement.classList.add('js');
 
   // Colours of the neural modalities (same as the figures).
-  var COL = { eeg: '#2a78d6', meg: '#eb6834', mua: '#1baf7a', lfp: '#9460c9', spk: '#c9a012', fmri: '#3a3a38' };
+  var COL = { eeg: '#2a78d6', meg: '#eb6834', fmri: '#b23e5b', mua: '#1baf7a', lfp: '#b384e6', spk: '#96512a', cal: '#e0b000' };
+  var INKC = Object.assign({}, COL, { lfp: '#8a5bc4', cal: '#9a7600' });   // for text and buttons: the two light colours, darker
   var WHO = {
-    eeg: 'human · source estimate', meg: 'human · source estimate',
+    eeg: 'human · source amplitude (a.u.)', meg: 'human · source amplitude (a.u.)',
     mua: 'macaque · V1, V4 and IT', lfp: 'macaque · V1, V4 and IT',
-    spk: 'mouse · six Neuropixels probes', fmri: 'human · one response map per image'
+    spk: 'mouse · six Neuropixels probes', cal: 'mouse · primary visual cortex, two depths', fmri: 'human · one response map per image'
   };
   var hex = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
   var mix = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
@@ -44,6 +45,12 @@
   var bucketS = function (v) { return clamp(Math.round((v * 0.5 + 0.5) * (NB - 1)), 0, NB - 1); };   // v in -1..1
   var bucketU = function (v) { return clamp(Math.round(v * (NB - 1)), 0, NB - 1); };                // v in 0..1
   var LUT_HOT = ramp([[0, [0, 0, 0]], [0.365, [255, 0, 0]], [0.746, [255, 255, 0]], [1, [255, 255, 255]]]);   // black, red, yellow, white (the 'hot' scale of flat maps in the literature)
+  // Source maps of EEG and MEG: signed amplitudes, red = positive (out of the cortex), blue = negative, grey below 20 % of the limit (as in the paper)
+  var RDBU = [[5, 48, 97], [33, 102, 172], [67, 147, 195], [146, 197, 222], [209, 229, 240], [247, 247, 247], [253, 219, 199], [244, 165, 130], [214, 96, 77], [178, 24, 43], [103, 0, 31]], AMP0 = 0.2, AMPGREY = [179, 184, 189];
+  var ampColour = function (v) { if (Math.abs(v) < AMP0) return AMPGREY; var u = 5 + 5 * clamp(v, -1, 1), k = Math.min(9, Math.floor(u)); return mix(RDBU[k], RDBU[k + 1], u - k); };
+  var AMPSTOPS = []; for (var ai = 0; ai <= 20; ai++) { var av = -1 + ai / 10; if (ai === 8 || ai === 12) { var ae = [[(1 + av) / 2, ampColour(av * 1.001)], [(1 + av) / 2, AMPGREY]]; if (ai === 12) ae.reverse(); AMPSTOPS.push(ae[0], ae[1]); } else AMPSTOPS.push([(1 + av) / 2, ampColour(av)]); }
+  var AMPCSS = 'linear-gradient(90deg,' + AMPSTOPS.map(function (q) { return rgb(q[1]) + ' ' + (100 * q[0]).toFixed(1) + '%'; }).join(',') + ')';
+  var AMPGLSL = 'vec3 rdbu(float v){float u=5.0+5.0*clamp(v,-1.0,1.0);vec3 c=' + RDBU.map(function (q) { return 'vec3(' + q.map(function (x) { return (x / 255).toFixed(4); }).join(',') + ')'; }).reduce(function (a, q, k) { return k ? a + 'c=mix(c,' + q + ',clamp(u-' + (k - 1) + '.0,0.0,1.0));' : q + ';'; }, '') + 'return c;}';
   function b64(s, T) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); }
   function i8(s) { var b = atob(s), a = new Int8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 
@@ -58,7 +65,7 @@
 
     // ---- geometry of every modality
     order.forEach(function (m) {
-      var d = M[m]; d.V = i8(d.v); d.lut = d.signed ? lutSigned(((data.mesh || {}).style || {}).fm || FM0) : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
+      var d = M[m]; d.V = i8(d.v); d.lut = d.amp ? AMPSTOPS.map(function (q) { return rgb(q[1]); }) : d.signed ? lutSigned(((data.mesh || {}).style || {}).fm || FM0) : d.kind === 'cortex' ? LUT_HOT : lutFor(COL[m]); d.val = new Float32Array(d.n);
       if (d.kind === 'cortex') { if (!d.full) d.val4 = new Float32Array(2 * data.mesh.n4); if (d.ok) { var kb = b64(d.ok, Uint8Array); d.OK = new Uint8Array(d.n); for (var ki = 0; ki < d.n; ki++) d.OK[ki] = (kb[ki >> 3] >> (7 - (ki & 7))) & 1; } }   // ok: one bit per source, 0 = left grey
       else if (d.kind === 'grid') { d.XY = new Float32Array(d.xy); }
       else { d.X = new Float32Array(d.xyz); d.Sh = new Float32Array(d.shell); }
@@ -81,11 +88,12 @@
         'vec4 place(vec3 q,float lift){float f=1.0/(1.0+0.2*q.y);return vec4((vw.x+vw.z*q.x*f)/sz.x*2.0-1.0,1.0-(vw.y-vw.z*q.z*f)/sz.y*2.0,q.y*0.4-lift,1.0);}';
       // Keep the fractional power defined when a flat surface normal rounds slightly past 1.
       var pr = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(turn(p),0.0);vN=turn(n);vS=s;vV=v;}',
-        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md,fl;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' +
+        'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float md,fl;uniform vec3 cg,cs,n0,n1,p0,p1;uniform vec4 lt;uniform vec2 ed,fa;' + AMPGLSL +
         'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
         'void main(){vec3 n=normalize(vN);if(n.y>0.0)n=-n;float lit=lt.x+lt.y*max(dot(n,normalize(vec3(-0.45,-0.7,0.55))),0.0);lit*=1.0-lt.z*pow(max(0.,1.0-abs(n.y)),2.5);' +
         'float fold=smoothstep(ed.x,ed.y,vS);vec3 base=mix(cg,cs,fold)*lit;vec3 col;float a;' +
-        'if(md>1.5){col=hot(clamp((vV-fl)/(1.0-fl),0.0,1.0))*(1.0-0.2*fold);a=0.88*smoothstep(0.0,fl,vV);}' +   // values start at fl; below it: no measurement at this point
+        'if(md>2.5){col=rdbu(vV)*(1.0-0.12*fold);a=0.95*smoothstep(0.19,0.21,abs(vV));}' +   // signed source amplitudes
+        'else if(md>1.5){col=hot(clamp((vV-fl)/(1.0-fl),0.0,1.0))*(1.0-0.2*fold);a=0.88*smoothstep(0.0,fl,vV);}' +   // values start at fl; below it: no measurement at this point
         'else if(md<0.5){col=hot(clamp(vV,0.0,1.0))*(1.0-0.2*fold);a=0.88;}' +   // no threshold: every value is coloured; sulci a little darker, so that the folds stay visible
         'else{float m=abs(vV),k=clamp((m-0.1)/0.9,0.0,1.0);col=vV>0.0?(fa.y>0.5?mix(p0,p1,k):hot(clamp(m,0.0,1.0))):mix(n0,n1,k);a=smoothstep(0.07,0.16,m)*(vV>0.0?1.0:fa.x);}' +
         'gl_FragColor=vec4(mix(base,col*(0.72+0.28*min(lit,1.0)),a),1.0);}');
@@ -178,7 +186,7 @@
           gl.useProgram(pr.p); at(0, G.bP, 3); at(lN, G.bN, 3); at(lS, G.bS, 1); at(lV, G.bV, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vals);
           gl.uniform3fv(UL.cg, ST.g); gl.uniform3fv(UL.cs, ST.s); gl.uniform4f(UL.lt, ST.amb, ST.dif, ST.rim, 0); gl.uniform2fv(UL.ed, ST.edge); var FP = FM.pos || FM.neg;
           gl.uniform3f(UL.n0, FM.neg[0], FM.neg[1], FM.neg[2]); gl.uniform3f(UL.n1, FM.neg[3], FM.neg[4], FM.neg[5]); gl.uniform3f(UL.p0, FP[0], FP[1], FP[2]); gl.uniform3f(UL.p1, FP[3], FP[4], FP[5]); gl.uniform2f(UL.fa, FM.neg[6], FM.pos ? 1 : 0);
-          gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.floor ? 2 : d.signed ? 1 : 0); gl.uniform1f(uF, d.floor || 0.5);
+          gl.uniform4f(pr.rot, ca, sa, cb, sb); gl.uniform4f(pr.vw, cx, cy, SC, 0); gl.uniform2f(pr.sz, W, H); gl.uniform1f(uM, d.amp ? 3 : d.floor ? 2 : d.signed ? 1 : 0); gl.uniform1f(uF, d.floor || 0.5);
           gl.disable(gl.BLEND); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.iT); gl.drawElements(gl.TRIANGLES, G.I.length, ITYPE, 0);
           if (!G.BI) return;
           gl.useProgram(pl.p); gl.disableVertexAttribArray(lN); gl.disableVertexAttribArray(lS); gl.disableVertexAttribArray(lV); at(0, G.bA, 3); at(lO, G.bO, 3); at(lD, G.bD, 1);
@@ -193,17 +201,18 @@
     var tabs = $('.st-tabs', root), rng = $('.st-range', root), tLab = $('.st-time', root), nLab = $('.st-name', root), sLab = $('.st-sub', root);
     var stim = $('.st-stim img', root), stimBox = $('.st-stim', root), stimCap = $('.st-stim span', root), bar = $('.st-bar i', root), barL = $$('.st-bar b', root);
     order.forEach(function (m, k) {
-      var b = el('button', '', M[m].name); b.type = 'button'; b.style.setProperty('--c', COL[m]); b.setAttribute('role', 'tab');
+      var b = el('button', '', M[m].name); b.type = 'button'; b.style.setProperty('--c', INKC[m]); b.setAttribute('role', 'tab');
       b.addEventListener('click', function () { auto = false; root.classList.add('picked'); go(k); }); tabs.appendChild(b);
     });
     function go(k) {
       cur = (k + order.length) % order.length; phase = 0; fade = 0; var m = order[cur], d = M[m];
       $$('button', tabs).forEach(function (b, j) { b.classList.toggle('on', j === cur); b.setAttribute('aria-selected', j === cur); });
-      nLab.textContent = d.name; nLab.style.color = COL[m]; sLab.textContent = d.sub || d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
-      if (d.image) { stim.src = 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
+      nLab.textContent = d.name; nLab.style.color = INKC[m]; sLab.textContent = d.sub || d.n.toLocaleString('en-US') + ' ' + d.unit + ' · ' + WHO[m];
+      stimBox.classList.toggle('wide', !!d.wide);
+      if (d.image) { stim.src = d.src || 'assets/demo/pic/' + d.image + '.jpg'; stim.alt = d.alt || 'Licence-free picture of the concept ' + d.image.replace(/_/g, ' '); stimBox.classList.remove('none'); stimCap.textContent = 'seen image'; }
       else { stimBox.classList.add('none'); stimCap.textContent = 'natural scene, not shown'; }
       var b0 = d.signed && !((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0) ? (NB + 1) >> 1 : 0;   // above the mean only: the upper half of the colours
-      bar.style.background = 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(b0 + q * (NB - 1 - b0) / 8)]; }).join(',') + ')';
+      bar.style.background = d.amp ? AMPCSS : 'linear-gradient(90deg,' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (q) { return d.lut[Math.round(b0 + q * (NB - 1 - b0) / 8)]; }).join(',') + ')';
       barL[0].textContent = d.lo ? d.lo : d.floor ? '≤ mean' : d.signed ? ((((data.mesh || {}).style || {}).fm || FM0).neg[6] > 0 ? '−' : 'mean') : '0'; barL[1].textContent = d.hi ? d.hi : d.signed || d.floor ? '+' : 'max';
       rng.disabled = d.T < 2; root.classList.toggle('no-time', d.T < 2);
       if (STILL) { phase = d.T > 1 ? 0.33 : 1; draw(0); }
@@ -323,7 +332,7 @@
     [tiles.slice(0, half), tiles.slice(half)].forEach(function (row, k) {
       var r = el('div', 'wall-row' + (k ? ' rev' : '')), html = row.map(function (t) {
         var c = t.it.seen.replace(/_/g, ' ');
-        return '<figure class="tile" style="--c:' + COL[t.m] + '"><img class="r" loading="lazy" width="384" height="384" src="assets/demo/recon/' + t.it.recon + '" alt="Image reconstructed from ' + data.mods[t.m].name + ': ' + c + '">' +
+        return '<figure class="tile" style="--c:' + INKC[t.m] + '"><img class="r" loading="lazy" width="384" height="384" src="assets/demo/recon/' + t.it.recon + '" alt="Image reconstructed from ' + data.mods[t.m].name + ': ' + c + '">' +
           '<img class="s" loading="lazy" width="240" height="240" src="assets/demo/pic/' + t.it.seen + '.jpg" alt="Licence-free picture of the seen concept: ' + c + '"><figcaption>' + data.mods[t.m].name + '</figcaption></figure>';
       }).join('');
       r.innerHTML = '<div class="wall-run">' + html + '</div><div class="wall-run" aria-hidden="true">' + html + '</div>'; root.appendChild(r);
@@ -334,12 +343,12 @@
     var order = data.order, M = data.mods, mod = 0, idx = 0, auto = !STILL, timer = null, onScreen = false;
     var tabs = $('.ex-tabs', root), strip = $('.ex-strip', root), seen = $('.ex-seen img', root), recon = $('.ex-recon img', root), from = $$('.ex-from', root), gal = $('.ex-gal', root), list = $('.ex-ret ol', root), main = $('.ex-main', root);
     order.forEach(function (m, k) {
-      var b = el('button', '', M[m].who); b.type = 'button'; b.style.setProperty('--c', COL[m]);
+      var b = el('button', '', M[m].who); b.type = 'button'; b.style.setProperty('--c', INKC[m]);
       b.addEventListener('click', function () { auto = false; show(k, 0); }); tabs.appendChild(b);
     });
     function show(k, j) {
       mod = k; idx = j; var m = order[mod], d = M[m], it = d.items[idx], c = it.seen.replace(/_/g, ' ');
-      root.style.setProperty('--c', COL[m]);
+      root.style.setProperty('--c', INKC[m]);
       $$('button', tabs).forEach(function (b, q) { b.classList.toggle('on', q === mod); });
       if (strip.dataset.mod !== m) {
         strip.dataset.mod = m; strip.innerHTML = '';
@@ -377,7 +386,7 @@
     var alt = { seen: 'Seen image: natural texture {n} (Du et al. 2025)', recon: 'Natural texture {n} reconstructed by NeuroPlato from calcium imaging', invenc: 'Natural texture {n} reconstructed by encoder inversion' };
     items.forEach(function (it, q) {
       rows.appendChild(el('div', 'mg-row', cols.map(function (c) {
-        return '<figure class="' + c[2] + '"><img loading="lazy" width="' + sz[0] + '" height="' + sz[1] + '" src="assets/demo/mouse/du_' + it.id + '_' + c[0] + '.jpg" alt="' + alt[c[0]].replace('{n}', q + 1) + '">' + mark + '<figcaption>' + c[1] + '</figcaption></figure>';
+        return '<figure class="' + c[2] + '"><img loading="lazy" width="' + sz[0] + '" height="' + sz[1] + '" src="assets/demo/mouse/du_' + it.id + '_' + c[0] + '.jpg' + VQ + '" alt="' + alt[c[0]].replace('{n}', q + 1) + '">' + mark + '<figcaption>' + c[1] + '</figcaption></figure>';
       }).join('')));
     });
     function label() { more.textContent = box.classList.contains('all') ? 'Show fewer' : 'Show all ' + items.length + ' test images'; more.setAttribute('aria-expanded', box.classList.contains('all')); }
@@ -459,7 +468,7 @@
     const sides = all('[data-side]');
     const slider = q('.en-slider'), play = q('.en-play'), chart = q('.en-traces canvas');
     const titles = {nsd:'Human · NSD', tfmri:'Human · THINGS-fMRI', laion:'Human · LAION-fMRI', eeg:'Human · THINGS-EEG2', meg:'Human · THINGS-MEG', mua:'Macaque · TVSD', lfp:'Macaque · TVSD'};
-    const accents = {nsd:'#b2411d', tfmri:'#b2411d', laion:'#b2411d', eeg:'#216bc7', meg:'#d15219', mua:'#068c64', lfp:'#8044bb'};
+    const accents = {nsd:'#b23e5b', tfmri:'#b23e5b', laion:'#b23e5b', eeg:'#216bc7', meg:'#d15219', mua:'#068c64', lfp:'#8044bb'};
     let current, data, item, index, seek = 0, mode = 'swipe', focus = false, visible = false;
     let started = false, sweep = 0, touched = false, playing = false, timer = 0, tick = 0;
     let paintSpatial, fields, plot, request = 0;
@@ -601,11 +610,7 @@
     }
     // EEG and MEG: source estimates on the half-inflated template cortex, seen from the left and the right (built by _build/make_enc_source.py).
     // A colour layer at a quarter of the resolution (three sources and weights per pixel) is enlarged, cut to the outline and shaded by the picture of the cortex.
-    const HOT=Array.from({length:256},(_,i)=>{
-      const x=i/255, s=[[0,[0,0,0]],[.365,[255,0,0]],[.746,[255,255,0]],[1,[255,255,255]]];   // the hot scale of the opening flat map (LUT_HOT): dark to bright, no threshold
-      let k=0; while (k<s.length-2 && x>s[k+1][0]) k++;
-      return mix(s[k][1],s[k+1][1],clamp((x-s[k][0])/(s[k+1][0]-s[k][0]),0,1)).map(Math.round);
-    });
+    const AMP=Array.from({length:256},(_,i)=>ampColour((i-128)/127).map(Math.round));   // bytes centred on 128
     function picture(url) { return new Promise((ok,fail)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>fail(new Error('Could not load '+url)); im.src=url; }); }
     function lateral() {
       if (!cache.lateral) cache.lateral=Promise.all([get(folder+'lateral.js','enc-lateral'),picture(src('lateral_shade.png')),picture(src('lateral_lines.png'))]);
@@ -620,7 +625,7 @@
         cv.forEach((c,j)=>{
           const val=signals[j], s=k*n;
           for (let q=0,a=0;q<pix.length;q++,a+=3) {
-            const v=(val[s+idx[a]]*wt[a]+val[s+idx[a+1]]*wt[a+1]+val[s+idx[a+2]]*wt[a+2])/255, col=HOT[v|0], at=4*pix[q];
+            const v=(val[s+idx[a]]*wt[a]+val[s+idx[a+1]]*wt[a+1]+val[s+idx[a+2]]*wt[a+2])/255, col=AMP[Math.round(v)], at=4*pix[q];
             p[at]=col[0];p[at+1]=col[1];p[at+2]=col[2];p[at+3]=255;
           }
           o.putImageData(im,0,0);
@@ -661,10 +666,10 @@
       const PLACE='uniform mat3 R;uniform vec4 tf;vec4 place(vec3 q,float lift){vec3 c=R*q;return vec4(c.x*tf.x+tf.z,c.y*tf.y+tf.w,-c.z*0.45-lift,1.0);}';
       const surf=prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;'+PLACE+'void main(){gl_Position=place(p,0.0);vN=R*n;vS=s;vV=v;}',
         'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float lo;'+
-        'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}'+
+        AMPGLSL+
         'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;float lit=0.56+0.5*max(dot(n,normalize(vec3(-0.3,0.45,1.0))),0.0);'+
         'vec3 base=mix(vec3(0.87,0.875,0.89),vec3(0.62,0.625,0.65),smoothstep(-0.12,0.22,vS))*lit;'+
-        'float a=smoothstep(lo,lo+0.1,vV);vec3 col=hot(0.3+0.7*clamp((vV-lo)/(1.0-lo),0.0,1.0))*(0.78+0.22*min(lit,1.0));'+
+        'float a=smoothstep(lo-0.01,lo+0.01,abs(vV));vec3 col=rdbu(vV)*(0.78+0.22*min(lit,1.0));'+
         'gl_FragColor=vec4(mix(base,col,a),1.0);}');
       const line=prog('attribute vec3 p,o;attribute float sd;uniform vec2 px;'+PLACE+'void main(){vec4 a=place(p,0.004),b=place(o,0.004);vec2 d=(b.xy-a.xy)/px;float l=length(d);'+
         'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*1.25*px;gl_Position=a;}','precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.92);}');
@@ -716,7 +721,7 @@
           gl.viewport(0,0,W,H); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
           hemis.forEach((hm,h)=>{
             const f=F[h], v=hm.v, o=s+h*N4;
-            for (let i=0;i<N4;i++) v[i]=val[o+i]/255;
+            for (let i=0;i<N4;i++) v[i]=(val[o+i]-128)/127;
             for (let i=N4,q=0;i<N5;i++,q+=2) v[i]=(v[hm.par[q]]+v[hm.par[q+1]])/2;
             const m=new Float32Array([f.R[0][0],f.R[1][0],f.R[2][0],f.R[0][1],f.R[1][1],f.R[2][1],f.R[0][2],f.R[1][2],f.R[2][2]]);
             const tf=[2*f.k/W,2*f.k/H,2*f.cx/W-1,1-2*f.cy/H];
@@ -747,7 +752,7 @@
     // without WebGL: the earlier pictures from the side, with the values of the vertices they use
     function lateralFromIco4(g) {
       const draw=cortexRenderer(g), u4=b64(g[0].u4,Uint16Array), n=u4.length;
-      return (signals,k)=>draw(signals.map(a=>{const o=new Uint8Array((k+1)*n),s=k*2562*2;for(let i=0;i<n;i++)o[k*n+i]=a[s+u4[i]];return o;}),k);
+      return (signals,k)=>draw(signals.map(a=>{const o=new Uint8Array((k+1)*n).fill(128),s=k*2562*2;for(let i=0;i<n;i++)o[k*n+i]=a[s+u4[i]];return o;}),k);
     }
     // turning: drag on a map (both maps and hemispheres follow), the buttons below, the arrow keys on a focused map; ctrl + wheel or a pinch zooms
     let turning=null, glide=0;
@@ -759,6 +764,7 @@
         b.onclick=()=>goTo(nm); bar.appendChild(b);
       }
       space.after(bar);
+      const key=el('div','en-amp','<b>−</b><i></i><b>+</b><span>Source amplitude (a.u.)</span>'); $('i',key).style.background=AMPCSS; bar.after(key);
       const redraw=()=>{ if (data && data.cortex==='full' && paintSpatial) paintSpatial(fields,seek); };
       const mark=()=>bar.querySelectorAll('button').forEach(b=>{const [y,p]=VIEWS[b.dataset.turn];b.setAttribute('aria-pressed',String(Math.abs(view3.yaw-y)<0.05&&Math.abs(view3.pitch-p)<0.05));});
       function goTo(nm) {
@@ -881,7 +887,7 @@
           fields=d.cortex?[b64(it.srcPred,Uint8Array),b64(it.srcMeas,Uint8Array)]:[i8(it.pred),i8(it.meas)];
           q('.en-space').classList.toggle('is-cortex',!!d.cortex);
           q('.en-space').classList.toggle('is-3d',gl3);
-          const bar=setupTurning()||q('.en-turn'); bar.hidden=!gl3;
+          const bar=setupTurning()||q('.en-turn'); bar.hidden=!gl3; q('.en-amp').hidden=!d.cortex;
           slider.max=d.t.length-1;
           q('.en-end').textContent=d.t[d.t.length-1]+' ms';
           draw(d.start);if(!STILL)startPlayback();
@@ -896,7 +902,7 @@
       } catch(err) {
         console.error(err);delete cache[key];
         if (key==='nsd' && id===request) shared.checked=meas.src.includes('_matched');
-        if (!current) box.classList.add('en-failed');  // first example failed: show the fallback video instead
+        if (!current) box.classList.add('en-failed');  // first example failed: show the paper's figure instead
         if (!current || id!==request) return;
         q('.en-help').textContent='This example could not load. Select it again to retry.';
       }
@@ -945,9 +951,9 @@
   }
   if ($('#encoding-demo')) Encoding($('#encoding-demo'));
 
-  /* ============================================================ 0. one form, six shadows (first screen)
+  /* ============================================================ 0. one form, seven shadows (first screen)
      The logo's solid, x^2 + y^2 <= 1, |z| <= 1, |y| <= (1 - z) / 2, turns in the middle: along z its shadow is a circle, along y a square,
-     along x a triangle. Around it, measured responses in six recording types (assets/demo/shadows.js): a light from the form falls on one
+     along x a triangle. Around it, measured responses in seven recording types (assets/demo/shadows.js): a light from the form falls on one
      after another; a pointer on a recording holds the light there, a click opens it in the 3-D view. */
   function Forms(root, data) {
     var cv = $('canvas', root), ctx = cv.getContext('2d'), hot = $('.forms-hot', root), W = 0, H = 0, DPR = 1, L = {}, t0 = performance.now(), onScreen = true, held = -1, BTN = [];
@@ -956,7 +962,7 @@
     var rgba = function (c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + clamp(a, 0, 1).toFixed(3) + ')'; };
     var F = data.F, fields = data.fields.map(function (f) {
       var xy = b64(f.xy, Int16Array), n = f.n, P = new Float32Array(2 * n); for (var i = 0; i < 2 * n; i++) P[i] = xy[i] / 32000;
-      return { name: f.name, sub: f.sub, what: f.what, key: f.key, n: n, xy: P, v: b64(f.v, Uint8Array), rgb: hex(f.key === 'fmri' ? '#d4452c' : COL[f.key]), ink: hex(COL[f.key]) };   // fMRI in the warm colours of its maps; its name in its own colour
+      return { name: f.name, sub: f.sub, what: f.what, key: f.key, n: n, xy: P, v: b64(f.v, Uint8Array), rgb: hex(COL[f.key]), ink: hex(INKC[f.key]) };
     });
     // the solid of the logo (x^2+y^2 <= 1, |z| <= 1, |y| <= (1-z)/2): seen along z a circle, along y a square, along x a triangle
     var FORM = [], EDGE, HULL = [], i, th, z, x, y;
@@ -983,11 +989,11 @@
       var wide = W >= 720, cx = W / 2; L.wide = wide; L.P = [];
       if (wide) {
         L.form = [cx, H * 0.46]; L.rF = Math.min(H * 0.23, W * 0.115);
-        var dx = Math.min(W * 0.34, 420), ys = [0.155, 0.475, 0.795]; L.ps = Math.min(H * 0.11, W * 0.07, 74);
-        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? dx : -dx), H * ys[row]]; });
+        var dx = Math.min(W * 0.34, 420), yl = [0.155, 0.4675, 0.78], yr = [0.1, 0.345, 0.59, 0.835]; L.ps = Math.min(H * 0.082, W * 0.07, 74);   // human recordings left, macaque and mouse right
+        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? dx : -dx), H * (right ? yr : yl)[row]]; });
       } else {
-        L.form = [cx, H * 0.13]; L.rF = Math.min(W * 0.16, 64); L.ps = Math.min(W * 0.125, 46);
-        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? 1 : -1) * W * 0.25, H * (0.37 + row * 0.215)]; });
+        L.form = [cx, H * 0.115]; L.rF = Math.min(W * 0.16, 64); L.ps = Math.min(W * 0.125, 46);
+        fields.forEach(function (f, k) { var right = SPECIES.indexOf(f.sub) > 0, row = right ? k - 3 : k; L.P[k] = [cx + (right ? 1 : -1) * W * 0.25, H * (0.325 + row * (right ? 0.18 : 0.27))]; });
       }
       // the cells of each shadow: a fixed grid; each cell shows the recorded unit nearest to it, so the layout of the recording survives inside the shape
       var g = L.wide ? 6.4 : 5.6; L.g = g;
@@ -1104,19 +1110,19 @@
     layout(); requestAnimationFrame(frame); root.classList.add('ready');
   }
   // Brain Translate. One recording in, another recording out: the conversions of the paper (Fig. 4), per test image.
-  // Data: assets/demo/translate.js (_build/make_translate_server.py, read-out of the paper's dumps; nothing is computed here), split so that
+  // Data: assets/demo/translate.js (stored predictions and recordings; nothing is computed here), split so that
   // only what is shown loads: lane metadata in translate.js, each lane's arrays in translate/lane_<lane>.js, the source estimates of each
   // image in translate/src_<lane>_<image>.js.
   function Translate(root, D) {
     const q = s => $(s, root), all = s => $$(s, root);
-    const ACC = { eeg: '#2a78d6', meg: '#eb6834', fmri: '#d4452c', mua: '#1baf7a', lfp: '#9460c9' };
+    const ACC = { eeg: '#2a78d6', meg: '#eb6834', fmri: COL.fmri, mua: '#1baf7a', lfp: INKC.lfp };
     const NAME = { eeg: 'EEG', meg: 'MEG', fmri: 'fMRI', mua: 'MUA', lfp: 'LFP' };
     const SPEC = { eeg: 'human', meg: 'human', fmri: 'human', mua: 'macaque', lfp: 'macaque' };
     const ORDER = ['eeg', 'meg', 'fmri', 'mua', 'lfp'];
     const LANE = {};                       // 'src>tgt' -> lane key
     Object.keys(D.lanes).forEach(k => { const L = D.lanes[k]; LANE[L.src + '>' + L.tgt] = k; });
     const REV = { eeg2eeg: 'eeg2eeg', meg2meg: 'meg2meg', mua2mua: 'mua2mua', meg2fmri: 'fmri2meg', fmri2meg: 'meg2fmri', mua2lfp: 'lfp2mua', lfp2mua: 'mua2lfp' };
-    // who is on each side (the model and the people are those of the paper's dumps)
+    // who is on each side (the model and the people are those of the stored data)
     const WHO_IN = {
       eeg2eeg: n => 'mean of ' + n + ' other people', meg2meg: n => 'mean of ' + n + ' other people', mua2mua: () => 'another monkey',
       meg2fmri: n => 'mean of ' + n + ' people', fmri2meg: n => 'one of the ' + n + ' source people', mua2lfp: () => 'first half of the repeats', lfp2mua: () => 'first half of the repeats'
@@ -1257,7 +1263,7 @@
     function want(L) {
       if (isCtx(L.src) || isCtx(L.tgt)) {
         if (!C3) C3 = get('assets/demo/encoding/cortex3d.js', 'enc-cortex3d').then(me => { try { GLR = cortexGL(me); } catch (e) { glFail = true; console.error(e); } redraw(); }).catch(e => { glFail = true; console.error(e); redraw(); });
-        const S = SRC[L.key] || (SRC[L.key] = { ms: 40, items: [], asked: [] });
+        const S = SRC[L.key] || (SRC[L.key] = { ms: 20, items: [], asked: [] });
         const one = i => {
           if (S.asked[i]) return S.asked[i];
           return (S.asked[i] = get('assets/demo/translate/src_' + L.key + '_' + i + '.js', 'tr-src-' + L.key + '-' + i).then(d => {
@@ -1275,7 +1281,7 @@
         let left = roles.length; pull(img, () => { if (--left) return; for (let i = 0; i < L.n; i++) pull(i); });
       }
     }
-    // the half-inflated template cortex in WebGL, as in the Encoding section (same mesh, shading, hot colours, threshold and region borders),
+    // the half-inflated template cortex in WebGL, as in the Encoding section (same mesh, shading, colours, threshold and region borders),
     // here seen from the side only: left hemisphere on the left, right hemisphere on the right
     function cortexGL(me) {
       const GW = 960, GH = 400, glc = el('canvas'); glc.width = GW; glc.height = GH;
@@ -1285,10 +1291,10 @@
       const PLACE = 'uniform mat3 R;uniform vec4 tf;vec4 place(vec3 q,float lift){vec3 c=R*q;return vec4(c.x*tf.x+tf.z,c.y*tf.y+tf.w,-c.z*0.45-lift,1.0);}';
       const surf = prog('attribute vec3 p,n;attribute float s,v;varying vec3 vN;varying float vS,vV;' + PLACE + 'void main(){gl_Position=place(p,0.0);vN=R*n;vS=s;vV=v;}',
         'precision mediump float;varying vec3 vN;varying float vS,vV;uniform float lo;' +
-        'vec3 hot(float k){return vec3(clamp(k/0.365,0.0,1.0),clamp((k-0.365)/0.381,0.0,1.0),clamp((k-0.746)/0.254,0.0,1.0));}' +
+        AMPGLSL +
         'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;float lit=0.56+0.5*max(dot(n,normalize(vec3(-0.3,0.45,1.0))),0.0);' +
         'vec3 base=mix(vec3(0.87,0.875,0.89),vec3(0.62,0.625,0.65),smoothstep(-0.12,0.22,vS))*lit;' +
-        'float a=smoothstep(lo,lo+0.1,vV);vec3 col=hot(0.3+0.7*clamp((vV-lo)/(1.0-lo),0.0,1.0))*(0.78+0.22*min(lit,1.0));' +
+        'float a=smoothstep(lo-0.01,lo+0.01,abs(vV));vec3 col=rdbu(vV)*(0.78+0.22*min(lit,1.0));' +
         'gl_FragColor=vec4(mix(base,col,a),1.0);}');
       const line = prog('attribute vec3 p,o;attribute float sd;uniform vec2 px;' + PLACE + 'void main(){vec4 a=place(p,0.004),b=place(o,0.004);vec2 d=(b.xy-a.xy)/px;float l=length(d);' +
         'if(l>0.0)a.xy+=vec2(-d.y,d.x)/l*sd*1.0*px;gl_Position=a;}', 'precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.92);}');
@@ -1326,7 +1332,7 @@
         ext = Math.max(ext, (x1 - x0) / (GW * 0.5 * 0.95), (y1 - y0) / (GH * 0.92)); return [(x0 + x1) / 2, (y0 + y1) / 2];
       });
       const F = Rs.map((R, h) => ({ R, k: 1 / ext, cx: GW * (0.25 + 0.5 * h) - box[h][0] / ext, cy: GH / 2 + box[h][1] / ext }));
-      return (ctx, x, y, w, h, val) => {          // val: Float32Array of the 2 x 2,562 ico-4 vertices, 0..1 of the top of the scale
+      return (ctx, x, y, w, h, val) => {          // val: Float32Array of the 2 x 2,562 ico-4 vertices, -1..1 of the limit
         gl.viewport(0, 0, GW, GH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
         hemis.forEach((hm, hh) => {
           const f = F[hh], v = hm.v, o = hh * N4;
@@ -1360,10 +1366,10 @@
       };
     }
     const VBUF = { S: new Float32Array(5124), P: new Float32Array(5124), M: new Float32Array(5124) };
-    function srcVals(r, ms) {                 // source estimates of the image at time ms (linear between the 40 ms bins)
+    function srcVals(r, ms) {                 // source estimates of the image at time ms (linear between the 20 ms bins), -1..1 of the limit
       const d = SRC[cur], it = d && d.items ? d.items[img] : null; if (!it || !it[r]) return null;
       const a = it[r], n = 5124, T = a.length / n, f = clamp(ms / d.ms - 0.5, 0, T - 1), t0 = Math.floor(f), t1 = Math.min(T - 1, t0 + 1), u = f - t0, v = VBUF[r];
-      for (let i = 0; i < n; i++) v[i] = (a[t0 * n + i] * (1 - u) + a[t1 * n + i] * u) / 255;
+      for (let i = 0; i < n; i++) v[i] = (a[t0 * n + i] * (1 - u) + a[t1 * n + i] * u - 128) / 127;
       return v;
     }
     function hold(c, x, y, w, h, text) {
@@ -1409,9 +1415,9 @@
     }
     function legend(c, m, x, y) {               // the colour scale of the map, at the top right
       if (!(isCtx(m) || m === 'fmri')) return;
-      const w = 54, lo = m === 'fmri' ? '≤ mean' : 'low', g = c.createLinearGradient(x - w, 0, x, 0);
-      [[0, '#000'], [0.365, '#f00'], [0.746, '#ff0'], [1, '#fff']].forEach(([o, col]) => g.addColorStop(o, col));
-      c.font = '10px Arial'; c.fillStyle = '#7a7e8d'; c.textAlign = 'right'; c.fillText('high', x, y + 8); const tw = c.measureText('high').width;
+      const amp = isCtx(m), w = 54, lo = amp ? 'Source amplitude (a.u.)  −' : '≤ mean', hi = amp ? '+' : 'high';
+      c.font = '10px Arial'; c.fillStyle = '#7a7e8d'; c.textAlign = 'right'; c.fillText(hi, x, y + 8); const tw = c.measureText(hi).width, g = c.createLinearGradient(x - tw - 6 - w, 0, x - tw - 6, 0);
+      (amp ? AMPSTOPS.map(q => [q[0], rgb(q[1])]) : [[0, '#000'], [0.365, '#f00'], [0.746, '#ff0'], [1, '#fff']]).forEach(([o, col]) => g.addColorStop(o, col));
       c.fillStyle = g; c.fillRect(x - tw - 6 - w, y + 2, w, 7); c.strokeStyle = 'rgba(21,22,28,.25)'; c.lineWidth = 0.6; c.strokeRect(x - tw - 6 - w, y + 2, w, 7);
       c.fillStyle = '#7a7e8d'; c.fillText(lo, x - tw - 12 - w, y + 8); c.textAlign = 'left';
     }
@@ -1436,7 +1442,7 @@
       const L = lane(cur), narrow = root.clientWidth < 760, wi = cvIn.clientWidth - 16, wo = cvOut.clientWidth - 16;
       const one = (m, w) => isCtx(m) ? w * CXR + 12 : m === 'fmri' ? Math.min(w * 530 / 680, narrow ? 300 : 320) : (narrow ? 150 : 220);
       const tm = L.tgt === 'fmri' ? 2 * Math.min(wo * 530 / 680, narrow ? 250 : 232) + 18 : isCtx(L.tgt) ? 2 * one(L.tgt, wo) + 18 : (narrow ? 210 : 240);
-      const ho = 22 + tm + (L.tT ? TR + 6 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 96 : 6);
+      const ho = 22 + tm + (L.tT ? TR + 14 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 96 : 6);
       return { ho: Math.round(ho), hi: Math.round(hi0), tm: tm, sm: one(L.src, wi) };
     }
     function layout() {
