@@ -529,7 +529,7 @@
       const paired = mode === 'pair', nsd = current === 'nsd';
       const note = $('.en-note',box);
       if (data.t) {
-        q('.en-help').innerHTML = (data.cortex==='full' ? '<b>Drag a cortex to turn it</b>; ' : '') + '<b>drag along the traces</b> to change the time.' + (data.cortex ? '' : ' Coloured: prediction; grey: recording.');
+        q('.en-help').innerHTML = (data.cortex==='full' ? '<b>Drag a cortex to turn it</b>; ' : '') + '<b>drag along the traces</b> to change the time.' + (data.cortex ? '' : ' Coloured: prediction; grey: recording.') + (data.masked ? ' Grey cortex: weak, or not repeated across presentations.' : '');
         q('.en-help').innerHTML = q('.en-help').innerHTML.replace(/^<b>d/, '<b>D');
       } else {
         const action = paired ? '' : '<b>Drag across the map</b> to compare, or tap a label for the full view. ';
@@ -566,7 +566,8 @@
       cancelAnimationFrame(timer); tick=performance.now();
       function frame(now) {
         if (!visible || !playing || document.hidden) return;
-        if (now-tick > 5400/data.t.length) { tick=now; draw((seek+1)%data.t.length); }
+        if (now-tick > (data.cortex && seek===data.start ? 1800 : 5400/Math.max(data.t.length,40))) {   // EEG and MEG: each pass stops at the early visual response
+          tick=now; draw((seek+1)%data.t.length); }
         timer=requestAnimationFrame(frame);
       }
       timer=requestAnimationFrame(frame);
