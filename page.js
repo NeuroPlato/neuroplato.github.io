@@ -1214,13 +1214,14 @@
         strip.appendChild(b);
       });
     }
+    const FIRST = { meg2meg: 'guacamole' };          // the image a lane opens with, where it is not the first
     let goal = cur;
     function go(k) {
       goal = k; root.classList.add('busy');
       need(k).then(() => {
         if (goal !== k) return; root.classList.remove('busy');
         const old = lane(cur).concept[img]; cur = k; const L = lane(cur), j = L.concept.indexOf(old);
-        img = j >= 0 ? j : 0; bar(); thumbs(); fresh();
+        img = j >= 0 ? j : Math.max(0, L.concept.indexOf(FIRST[k])); bar(); thumbs(); fresh();
       }).catch(e => { root.classList.remove('busy'); console.error(e); });
     }
     function fresh() {
