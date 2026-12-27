@@ -1174,7 +1174,7 @@
     const colOf = v => LUT[clamp(Math.round((v * 0.5 + 0.5) * 255), 0, 255)];       // v in -1..1
     const NA = [214, 216, 222];
     // ------------------------------------------------------------------ state
-    let cur = 'meg2fmri', img = 0, tms = 0, playing = !STILL, visible = false, last = 0, born = 0, raf = 0, dragging = false;
+    let cur = 'meg2fmri', img = 0, tms = 0, playing = !STILL, visible = false, last = 0, born = 0, raf = 0, dragging = false, face = 'inside', land = true, held = 0, hold0 = 0;
     const cvIn = q('.tr-in canvas'), cvOut = q('.tr-out canvas'), range = q('.tr-time'), clock = q('.tr-clock'), play = q('.tr-play');
     const pillsIn = q('.tr-lang[data-side=src] .tr-pills'), pillsOut = q('.tr-lang[data-side=tgt] .tr-pills'), strip = q('.tr-imgs');
     const W = () => { const L = lane(cur); return Math.max(L.tT ? L.wt : 0, L.sT ? L.ws : 0); };
@@ -1234,8 +1234,9 @@
       q('.tr-note').textContent = NOTE[cur];
       const tl = q('.tr-timeline'); tl.hidden = !w;
       range.max = String(w || 1);
-      if (w) q('.tr-slow').textContent = 'played ' + Math.round(4200 / w) + '\u00d7 slower than real time';
-      if (w && (STILL || !playing)) { const p = L.pick[img]; tms = p ? (p.tb + 0.5) * L.wt / L.tT : w * 0.3; }
+      const cx = isCtx(L.src) || isCtx(L.tgt); q('.tr-face').hidden = !cx; land = cx; held = 0;
+      if (w) q('.tr-slow').textContent = 'played ' + Math.round(4200 / w) + '\u00d7 slower than real time' + (cx ? ', with a stop at the strongest response' : '');
+      if (w && (STILL || !playing)) { const p = L.pick[img]; tms = cx && peakMs() >= 0 ? peakMs() : p ? (p.tb + 0.5) * L.wt / L.tT : w * 0.3; }
       if (!w) tms = 0;
       born = performance.now(); layout(); draw(); kick();
     }
@@ -1267,7 +1268,7 @@
         const one = i => {
           if (S.asked[i]) return S.asked[i];
           return (S.asked[i] = get('assets/demo/translate/src_' + L.key + '_' + i + '.js', 'tr-src-' + L.key + '-' + i).then(d => {
-            const it = d.item; ['S', 'P', 'M'].forEach(r => { if (it[r]) it[r] = b64(it[r], Uint8Array); }); S.ms = d.ms; S.items[i] = it; redraw();
+            const it = d.item; ['S', 'P', 'M'].forEach(r => { if (it[r]) it[r] = b64(it[r], Uint8Array); }); S.ms = d.ms; S.items[i] = it; if (i === img && L.key === cur && land && !playing) { land = false; tms = peakMs(); } redraw();
           }).catch(e => { S.asked[i] = null; console.error(e); }));
         };
         one(img).then(() => { if (S.rest) return; S.rest = true; let i = 0; const next = () => { while (i < L.n && S.asked[i]) i++; if (i < L.n) one(i).then(next); }; next(); });
@@ -1282,7 +1283,7 @@
       }
     }
     // the half-inflated template cortex in WebGL, as in the Encoding section (same mesh, shading, colours, threshold and region borders),
-    // here seen from the side only: left hemisphere on the left, right hemisphere on the right
+    // left hemisphere on the left, right hemisphere on the right, both seen from the inside (V1-V3 and the ventral areas) or from the side
     function cortexGL(me) {
       const GW = 960, GH = 400, glc = el('canvas'); glc.width = GW; glc.height = GH;
       const gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL');
@@ -1324,15 +1325,17 @@
       const aN = A(surf, 'n'), aS = A(surf, 's'), aV = A(surf, 'v'), uR = U(surf, 'R'), uT = U(surf, 'tf'), uLo = U(surf, 'lo');
       const aO = A(line, 'o'), aD = A(line, 'sd'), lR = U(line, 'R'), lT = U(line, 'tf'), lPx = U(line, 'px');
       const att = (loc, b, size) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
-      // RAS -> screen right, up, towards the viewer: each hemisphere seen from its own side
-      const Rs = [[[0, -1, 0], [0, 0, 1], [-1, 0, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]];
-      let ext = 0; const box = hemis.map((hm, h) => {
+      // RAS -> screen right, up, towards the viewer
+      const RV = { inside: [[[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [0, 0, 1], [-1, 0, 0]]], side: [[[0, -1, 0], [0, 0, 1], [-1, 0, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]] };
+      const frames = Rs => { let ext = 0; const box = hemis.map((hm, h) => {
         const R = Rs[h]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         for (let i = 0; i < N5; i += 3) { const p = hm.P.subarray(3 * i, 3 * i + 3), x = R[0][0] * p[0] + R[0][1] * p[1] + R[0][2] * p[2], y = R[1][0] * p[0] + R[1][1] * p[1] + R[1][2] * p[2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         ext = Math.max(ext, (x1 - x0) / (GW * 0.5 * 0.95), (y1 - y0) / (GH * 0.92)); return [(x0 + x1) / 2, (y0 + y1) / 2];
       });
-      const F = Rs.map((R, h) => ({ R, k: 1 / ext, cx: GW * (0.25 + 0.5 * h) - box[h][0] / ext, cy: GH / 2 + box[h][1] / ext }));
+      return Rs.map((R, h) => ({ R, k: 1 / ext, cx: GW * (0.25 + 0.5 * h) - box[h][0] / ext, cy: GH / 2 + box[h][1] / ext })); };
+      const FV = { inside: frames(RV.inside), side: frames(RV.side) };
       return (ctx, x, y, w, h, val) => {          // val: Float32Array of the 2 x 2,562 ico-4 vertices, -1..1 of the limit
+        const F = FV[face];
         gl.viewport(0, 0, GW, GH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
         hemis.forEach((hm, hh) => {
           const f = F[hh], v = hm.v, o = hh * N4;
@@ -1371,6 +1374,12 @@
       const a = it[r], n = 5124, T = a.length / n, f = clamp(ms / d.ms - 0.5, 0, T - 1), t0 = Math.floor(f), t1 = Math.min(T - 1, t0 + 1), u = f - t0, v = VBUF[r];
       for (let i = 0; i < n; i++) v[i] = (a[t0 * n + i] * (1 - u) + a[t1 * n + i] * u - 128) / 127;
       return v;
+    }
+    function peakMs() {                       // the 20 ms bin of the first 400 ms with the strongest source estimates (the source, or the translation of an fMRI pattern)
+      const d = SRC[cur], it = d && d.items ? d.items[img] : null; if (!it) return -1; if (it.pk !== undefined) return it.pk;
+      const a = it.S || it.P, n = 5124; let b = 0, top = -1;
+      for (let t = 0; t < 400 / d.ms; t++) { let e = 0; for (let i = t * n; i < (t + 1) * n; i++) e += (a[i] - 128) * (a[i] - 128); if (e > top) { top = e; b = t; } }
+      return (it.pk = (b + 0.5) * d.ms);
     }
     function hold(c, x, y, w, h, text) {
       c.fillStyle = '#eef0f4'; c.fillRect(x, y, w, h); c.fillStyle = '#7a7e8d'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText(text, x + w / 2, y + h / 2); c.textAlign = 'left';
@@ -1442,7 +1451,7 @@
       const L = lane(cur), narrow = root.clientWidth < 760, wi = cvIn.clientWidth - 16, wo = cvOut.clientWidth - 16;
       const one = (m, w) => isCtx(m) ? w * CXR + 12 : m === 'fmri' ? Math.min(w * 530 / 680, narrow ? 300 : 320) : (narrow ? 150 : 220);
       const tm = L.tgt === 'fmri' ? 2 * Math.min(wo * 530 / 680, narrow ? 250 : 232) + 18 : isCtx(L.tgt) ? 2 * one(L.tgt, wo) + 18 : (narrow ? 210 : 240);
-      const ho = 22 + tm + (L.tT ? TR + 14 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 96 : 6);
+      const ho = 22 + tm + (L.tT ? TR + 14 : 4), hi0 = 20 + one(L.src, wi) + (L.sT ? 108 : 6);
       return { ho: Math.round(ho), hi: Math.round(hi0), tm: tm, sm: one(L.src, wi) };
     }
     function layout() {
@@ -1492,7 +1501,12 @@
     function loop(now) {
       raf = 0; if (!visible || document.hidden) { last = 0; return; }
       const w = W(), dt = last ? Math.min(now - last, 60) : 0; last = now;
-      if (playing && w && !dragging) { const speed = w / 4200; tms += dt * speed; if (tms > w * 1.12) tms = 0; }
+      const pk = isCtx(lane(cur).src) || isCtx(lane(cur).tgt) ? peakMs() : -1;
+      if (land && pk >= 0) { land = false; if (playing) { tms = pk; held = 1; hold0 = 1800; } }    // a new image starts at its strongest response
+      if (playing && w && !dragging) {
+        if (hold0 > 0) hold0 -= dt;
+        else { const old = tms; tms += dt * w / 4200; if (tms > w * 1.12) { tms = 0; held = 0; } else if (!held && pk >= 0 && old <= pk && tms >= pk) { tms = pk; held = 1; hold0 = 1400; } }
+      }
       draw();
       if ((playing && w) || now - born < 500) raf = requestAnimationFrame(loop); else last = 0;
     }
@@ -1502,8 +1516,9 @@
       play.innerHTML = on ? '<svg viewBox="0 0 20 20"><path d="M6 4v12M14 4v12"/></svg>' : '<svg viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg>';
       kick();
     }
-    play.addEventListener('click', () => setPlay(!playing));
-    range.addEventListener('input', () => { tms = +range.value; setPlay(false); draw(); });
+    all('.tr-face button').forEach(b => b.addEventListener('click', () => { face = b.dataset.face; all('.tr-face button').forEach(o => o.setAttribute('aria-pressed', String(o === b))); draw(); }));
+    play.addEventListener('click', () => { hold0 = 0; setPlay(!playing); });
+    range.addEventListener('input', () => { land = false; hold0 = 0; tms = +range.value; setPlay(false); draw(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(en => { visible = en[0].isIntersecting; if (visible) kick(); }).observe(root); else visible = true;
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { layout(); draw(); }, 120); });
     bar(); thumbs(); setPlay(!STILL); fresh(); root.classList.add('ready');
