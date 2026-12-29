@@ -131,7 +131,7 @@
     </ol>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/architecture.png?v=30126210"><img loading="lazy" src="assets/fig/architecture.png?v=30126210" width="2124" height="879" alt="Architecture: tokenizers for each of seven neural modalities, twelve blocks of multimodal self-attention, two cross-modal attention layers and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a neural conditioner with a frozen diffusion model to images. Embeddings of sensor descriptors condition the tokenizers and the sensor mixing of the target recording."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/architecture.png?v=30129080"><img loading="lazy" src="assets/fig/architecture.png?v=30129080" width="2126" height="881" alt="Architecture: tokenizers for each of seven neural modalities, twelve blocks of multimodal self-attention, two cross-modal attention layers and a projection head lead to the shared space; a frozen vision transformer with a projection head leads there from the image; a source-mixing detokenizer leads back to recordings, and a neural conditioner with a frozen diffusion model to images. Embeddings of sensor descriptors condition the tokenizers and the sensor mixing of the target recording."></a></div>
       <figcaption>Architecture. Embeddings of sensor descriptors condition the tokenizers and, for the target recording, sensor mixing. FFN, feed-forward network.</figcaption>
     </figure>
   </div>
@@ -295,7 +295,7 @@
     </div>
 
     <figure class="reveal">
-      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png?v=30126210"><img loading="lazy" src="assets/fig/conversion_scores.png?v=30126210" width="2115" height="1440" alt="Conversion scores of NeuroPlato and the comparison methods for new individuals with 100, 1,000 or all adaptation images, for human recordings to macaque MUA from no adaptation images to all, and between neural modalities; macaque area that best predicts each human voxel; scores by human region and macaque area; predicted and measured time courses of macaque MUA."></a></div>
+      <div class="fig"><a class="zoom" href="assets/fig/conversion_scores.png?v=30129090"><img loading="lazy" src="assets/fig/conversion_scores.png?v=30129090" width="2115" height="1440" alt="Conversion scores of NeuroPlato and the comparison methods for new individuals with 100, 1,000 or all adaptation images, for human recordings to macaque MUA from no adaptation images to all, and between neural modalities; macaque area that best predicts each human voxel; scores by human region and macaque area; predicted and measured time courses of macaque MUA."></a></div>
       <figcaption>Conversion to new individuals, between neural modalities and between species.</figcaption>
     </figure>
   </div>
@@ -409,8 +409,8 @@
         <p>The recorded signals show a matching order without the model: dimensions that are read out well from human fMRI are read out well from macaque MUA (Spearman <em>ρ</em> = 0.57), and dimensions carried by higher macaque areas peak later in human EEG and MEG.</p>
       </div>
       <figure>
-        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png?v=30127050"><img loading="lazy" src="assets/fig/mechanism_dimensions.png?v=30127050" width="2085" height="753" alt="Top: importance of image regions from the centre to the edge, attribution over time for EEG, MEG and three macaque areas, and read-out of object dimensions applied to the same individual, another individual, another modality and another species for NeuroPlato, ridge regression on its image embeddings, UBM, LaBraM and CBraMod. Bottom: time courses of colour, shape and category in EEG and MEG, decoding accuracy in macaque MUA against human fMRI, peak latency against macaque area and MUA latency, and the gain from encoding two recordings together."></a></div>
-        <figcaption>Attribution over space and time and transfer of object dimensions (top); object dimensions in the recorded signals and the gain from joint encoding (bottom).</figcaption>
+        <div class="fig"><a class="zoom" href="assets/fig/mechanism_dimensions.png?v=30129080"><img loading="lazy" src="assets/fig/mechanism_dimensions.png?v=30129080" width="2150" height="761" alt="Top: attribution over time for EEG, MEG and three macaque areas, cumulative signal variance against the number of cross-validated principal components, and image retrieval error against the number of retained components for NeuroPlato and two ridge regressions. Bottom: read-out of object dimensions applied to the same individual, another individual, another modality and another species for NeuroPlato, ridge regression on its image embeddings, UBM, LaBraM and CBraMod, decoding accuracy in macaque MUA against human fMRI, peak latency against macaque area and MUA latency, and the gain from decoding two recordings together."></a></div>
+        <figcaption>Attribution over time and geometry of the neural embeddings (top); transfer of object dimensions, object dimensions in the recorded signals and the gain from joint decoding (bottom).</figcaption>
       </figure>
     </article>
   </div>
