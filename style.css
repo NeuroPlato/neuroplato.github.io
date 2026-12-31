@@ -783,3 +783,9 @@ section { padding: 60px 0; }
 @media (min-width: 761px) and (max-width: 1000px) { .top-in { gap: 14px; } .top nav { gap: 0; } .top nav a { font-size: 14px; padding: 6px 7px; } }
 @media (min-width: 761px) and (max-width: 840px) { .top nav a { font-size: 13px; padding: 6px 5px; } }
 #translate.busy .tr-pill, #translate.busy .tr-swap { cursor: progress; }
+
+/* ---------- press coverage: one line under the buttons ---------- */
+.press { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 20px; font-size: 14px; color: var(--ink-3); }
+.press a { display: inline-flex; border-radius: 8px; padding: 4px 6px; transition: opacity .15s; }
+.press img { display: block; width: auto; height: 30px; }
+.press a:hover { opacity: 0.7; }
