@@ -9,6 +9,8 @@
   <p>
     <b>Dongyang Li</b><sup>1,3,4</sup> &nbsp;·&nbsp;
     <b>Fan Ye</b><sup>1,3,4</sup> &nbsp;·&nbsp;
+    <b>Zimo Zhangren</b><sup>1,3,4</sup> &nbsp;·&nbsp;
+    <b>Ying Zhou</b><sup>1,3,4</sup> &nbsp;·&nbsp;
     <b>Liyuan Wang</b><sup>2,3,&#42;</sup> &nbsp;·&nbsp;
     <b>Xiaoxuan Jia</b><sup>1,3,4,&#42;</sup>
   </p>
@@ -55,7 +57,7 @@ The page is plain HTML, CSS and JavaScript with no build step.
 ```bibtex
 @article{neuroplato,
   title   = {A foundation model of visual brain activity across modalities and species},
-  author  = {Li, Dongyang and Ye, Fan and Wang, Liyuan and Jia, Xiaoxuan},
+  author  = {Li, Dongyang and Ye, Fan and Zhangren, Zimo and Zhou, Ying and Wang, Liyuan and Jia, Xiaoxuan},
   journal = {arXiv preprint arXiv:2612.24909},
   year    = {2026},
   url     = {https://arxiv.org/abs/2612.24909}
@@ -64,7 +66,7 @@ The page is plain HTML, CSS and JavaScript with no build step.
 
 ## Acknowledgements
 
-This work was supported by the Beijing Major Science and Technology Project (No. Z261100001226068, No. Z251100008125058), the NSFC Project (No. T2622023), the Beijing Nova Program (No. 202604841279), and Tsinghua University Dushi Program. We thank Ying Zhou and Zimo Zhangren for help with the mouse surgeries.
+This work was supported by the Beijing Major Science and Technology Project (No. Z261100001226068, No. Z251100008125058), the NSFC Project (No. T2622023), the Beijing Nova Program (No. 202604841279), and Tsinghua University Dushi Program.
 
 We thank the participants and the teams behind the datasets we build on, including THINGS, THINGSplus, THINGS-EEG2, THINGS-data, TVSD, the Natural Scenes Dataset, LAION-fMRI, Sensorium 2022 and 2023, Du et al. 2025 and the Allen Brain Observatory ([full list](https://github.com/NeuroPlato/NeuroPlato/blob/main/docs/DATA.md)).
 

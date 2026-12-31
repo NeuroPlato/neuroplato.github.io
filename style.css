@@ -616,7 +616,7 @@ footer .copy-line { font-size: 13.5px; color: var(--ink-3); }
     radial-gradient(32% 36% at 12% 10%, rgba(42, 120, 214, 0.07), transparent 70%); }
 .wordmark svg { width: min(100%, 600px); }
 .title { margin-top: 22px; font-size: clamp(26px, 3.2vw, 44px); }
-.authors { margin-top: 26px; font-size: 21px; gap: 2px 30px; }
+.authors { margin: 26px auto 0; max-width: 600px; font-size: 21px; gap: 2px 30px; }
 .affils { margin-top: 10px; font-size: 14px; line-height: 1.7; }
 .affils span { margin: 0 10px; }
 .affil-uni { margin-top: 0; }
